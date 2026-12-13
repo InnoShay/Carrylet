@@ -5,17 +5,42 @@ import { read, session, write } from '../storage.ts';
 const KEY = 'carrylet.vault';
 export const IDLE_LIMIT = 60 * 60 * 1000;
 
-export const emptyVault = (): Vault => ({ entries: [], counters: {} });
-
-export function loadVault(now = Date.now()): Vault {
-  const saved = read(session, KEY) as { vault?: Vault; used?: number } | null;
-  if (!saved?.vault || !saved.used || now - saved.used > IDLE_LIMIT) {
-    write(session, KEY, null);
-    return emptyVault();
-  }
-  return saved.vault;
+interface Saved {
+  vault: Vault;
+  /** When the person last did something with these values. */
+  used: number;
 }
 
-export function saveVault(vault: Vault, now = Date.now()): void {
-  write(session, KEY, vault.entries.length === 0 ? null : { vault, used: now });
+/** The same vault with no values. The numbers stay, so none is handed out twice. */
+export const emptied = (vault: Vault): Vault => ({
+  entries: [],
+  counters: vault.counters,
+});
+
+// Kept in memory too, for browsers that will not store anything.
+let memory: Saved | undefined;
+
+const saved = (): Saved | undefined =>
+  memory ?? (read(session, KEY) as Saved | null) ?? undefined;
+
+export function saveVault(vault: Vault, used = Date.now()): void {
+  memory = { vault, used };
+  write(session, KEY, memory);
+}
+
+/** The values as they stand. Any left unused too long are erased on the way. */
+export function loadVault(now = Date.now()): Vault {
+  const found = saved();
+  if (!found?.vault) return { entries: [], counters: {} };
+  if (found.vault.entries.length > 0 && now - found.used > IDLE_LIMIT) {
+    saveVault(emptied(found.vault), now);
+    return emptied(found.vault);
+  }
+  return found.vault;
+}
+
+/** Restarts the hour. */
+export function touchVault(): void {
+  const vault = loadVault();
+  if (vault.entries.length > 0) saveVault(vault);
 }

@@ -10,17 +10,21 @@ import { PaneTabs, type Shown } from './PaneTabs.tsx';
 import { Status } from './Status.tsx';
 import type { ToolProps } from './tool.ts';
 import { useCopyShortcut } from './useShortcut.ts';
+import { touchVault } from './vault.ts';
 
 export function Restore({
   active,
   vault,
+  reply,
+  onReply,
   onNotice,
 }: {
   active: boolean;
   vault: Vault;
+  reply: Source;
+  onReply: (reply: Source) => void;
   onNotice: ToolProps['onNotice'];
 }) {
-  const [reply, setReply] = useState<Source>({ text: '' });
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [shown, setShown] = useState<Shown>('input');
   const preview = useRef<HTMLDivElement>(null);
@@ -32,7 +36,8 @@ export function Restore({
   );
   const state = useJob<'restore'>(job);
   const out = job && state.data && !('error' in state.data) ? state.data : undefined;
-  const ready = out !== undefined && !state.working;
+  const ready = out !== undefined && state.current;
+  const error = state.data && 'error' in state.data ? state.data : undefined;
 
   // Bare names are only offered, and go back once the person says so.
   const offered = (out?.result.changes ?? []).filter((item) => !item.certain);
@@ -49,6 +54,7 @@ export function Restore({
 
   const take = async () => {
     if (!ready) return;
+    touchVault();
     setShown('result');
     if (await copy(text)) onNotice(strings.copied);
     else {
@@ -68,10 +74,17 @@ export function Restore({
           source={reply}
           samples={[]}
           onChange={(next) => {
-            setReply(next);
+            touchVault();
+            onReply(next);
             setConfirmed([]);
           }}
-          onClear={() => setReply({ text: '' })}
+          onClear={() => {
+            onReply({ text: '' });
+            onNotice({
+              text: strings.cleared,
+              action: { label: strings.undo, run: () => onReply(reply) },
+            });
+          }}
           onNotice={onNotice}
         />
         <section className="pane glass" aria-label={words.restored}>
@@ -88,6 +101,10 @@ export function Restore({
               job={state}
               icon="safe"
               empty={words.restoreEmpty}
+              errorDetail={
+                error &&
+                (error.error === 'TOO_LARGE' ? strings.inputTooLarge : strings.failed)
+              }
               hasResult={out !== undefined}
             />
             {out && !state.slow && (

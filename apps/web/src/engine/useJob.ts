@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { Job, Outcome } from './engine.worker.ts';
 
 export interface JobState<T> {
-  /** The latest finished result, kept while the next one is worked out. */
+  /** The latest finished result, kept on screen while the next one is worked out. */
   data: T | undefined;
+  /** True only when the result was made from the job as it is now. */
+  current: boolean;
   working: boolean;
   /** True once the wait is long enough to mention. */
   slow: boolean;
@@ -25,11 +27,10 @@ export function useJob<K extends Job['kind']>(
 ): JobState<Outcome<K>> {
   const worker = useRef<Worker | null>(null);
   const busy = useRef(false);
-  const [data, setData] = useState<Outcome<K>>();
-  const [working, setWorking] = useState(false);
+  const [settled, setSettled] = useState<{ job: Job; data: Outcome<K> }>();
   const [waited, setWaited] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
+  const [failed, setFailed] = useState<Job>();
+  const [cancelled, setCancelled] = useState<Job>();
 
   const stop = useRef(() => {
     worker.current?.terminate();
@@ -41,15 +42,13 @@ export function useJob<K extends Job['kind']>(
 
   useEffect(() => {
     setWaited(0);
-    setFailed(false);
-    setCancelled(false);
+    // A reply still on its way belongs to older input.
+    if (worker.current) worker.current.onmessage = null;
     if (!job) {
       if (busy.current) stop.current();
-      setData(undefined);
-      setWorking(false);
+      setSettled(undefined);
       return;
     }
-    setWorking(true);
     const timers = [
       setTimeout(() => {
         // A job that is still running is out of date, so it is thrown away.
@@ -61,14 +60,13 @@ export function useJob<K extends Job['kind']>(
         worker.current.onmessage = (event: MessageEvent<Outcome<K>>) => {
           busy.current = false;
           for (const timer of timers) clearTimeout(timer);
-          setData(event.data);
-          setWorking(false);
+          setSettled({ job, data: event.data });
           setWaited(0);
         };
         worker.current.onerror = () => {
           stop.current();
-          setWorking(false);
-          setFailed(true);
+          setSettled(undefined);
+          setFailed(job);
         };
         worker.current.postMessage(job);
       }, TYPING_PAUSE),
@@ -80,18 +78,21 @@ export function useJob<K extends Job['kind']>(
     };
   }, [job]);
 
+  const current = job !== null && settled?.job === job;
+  const working = job !== null && !current && failed !== job && cancelled !== job;
   return {
-    data,
+    data: settled?.data,
+    current,
     working,
     slow: working && waited >= SHOW_PROGRESS,
     cancellable: working && waited >= OFFER_CANCEL,
-    failed,
-    cancelled,
+    failed: job !== null && failed === job,
+    cancelled: job !== null && cancelled === job,
     cancel: () => {
+      if (!job) return;
       stop.current();
-      setData(undefined);
-      setCancelled(true);
-      setWorking(false);
+      setSettled(undefined);
+      setCancelled(job);
       setWaited(0);
     },
   };

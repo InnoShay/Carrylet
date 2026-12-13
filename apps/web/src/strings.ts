@@ -19,6 +19,12 @@ export const strings = {
   clear: 'Clear',
   undo: 'Undo',
   cleared: 'Cleared.',
+  nothingToPaste: 'The clipboard holds no text.',
+  noMatches: 'Nothing matches.',
+  toolFailed: 'This tool did not load. Your other tools still work.',
+  reload: 'Reload',
+  wordLimit: 'Only the first 4,000 words can be clicked. Use the words box for the rest.',
+  showingFirst: (shown: number, all: number) => `Showing the first ${shown} of ${all}.`,
   pasteBlocked: 'The browser did not allow reading. Press Ctrl or Cmd and V in the box.',
   tryExample: 'Try an example',
   tooLarge: 'That file is over 20 MB. Choose a smaller one.',
@@ -74,6 +80,7 @@ export const cleanCopyStrings = {
 } as const;
 
 export const safePasteStrings = {
+  wordsToMask: 'Words you can mask',
   title: 'Safe Paste',
   line: 'Hide keys and personal details before you share.',
   placeholder: 'Paste what you want to share with a chat or a website',

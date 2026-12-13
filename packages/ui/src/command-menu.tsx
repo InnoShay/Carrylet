@@ -8,11 +8,13 @@ export interface Command {
 
 export function CommandMenu({
   label,
+  emptyLabel,
   commands,
   open,
   onClose,
 }: {
   label: string;
+  emptyLabel: string;
   commands: readonly Command[];
   open: boolean;
   onClose: () => void;
@@ -93,6 +95,7 @@ export function CommandMenu({
           </div>
         ))}
       </div>
+      {found.length === 0 && <output>{emptyLabel}</output>}
     </dialog>
   );
 }

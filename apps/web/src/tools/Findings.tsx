@@ -1,6 +1,6 @@
 import type { Finding } from '@carrylet/engine';
 import { useState } from 'react';
-import { safePasteStrings as words } from '../strings.ts';
+import { strings, safePasteStrings as words } from '../strings.ts';
 
 const hidden = (value: string) =>
   value.length <= 6 ? '••••' : `${value.slice(0, 2)}••••${value.slice(-2)}`;
@@ -32,17 +32,23 @@ export function Findings({
   onTick: (finding: Finding, masked: boolean) => void;
   onTrust: (finding: Finding) => void;
 }) {
-  const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   const lines = lineNumbers(text, findings);
   return (
     <ul className="list">
+      {findings.length > 300 && (
+        <li className="row">{strings.showingFirst(300, findings.length)}</li>
+      )}
       {findings.slice(0, 300).map((finding, i) => {
-        const open = revealed.has(finding.start);
+        const open = revealed.has(finding.value);
+        // Said aloud, each control names the value it acts on.
+        const which = `${words.lineNumber(lines[i] ?? 1)}, ${hidden(finding.value)}`;
         return (
           <li key={finding.start} className="row">
             <label>
               <input
                 type="checkbox"
+                aria-label={`${words.kinds[finding.category]}, ${which}`}
                 checked={isMasked(finding)}
                 onChange={(event) => onTick(finding, event.target.checked)}
               />
@@ -56,9 +62,10 @@ export function Findings({
               type="button"
               className="btn btn-quiet btn-sm"
               aria-pressed={open}
+              aria-label={`${open ? words.hide : words.show}, ${which}`}
               onClick={() => {
                 const next = new Set(revealed);
-                if (!next.delete(finding.start)) next.add(finding.start);
+                if (!next.delete(finding.value)) next.add(finding.value);
                 setRevealed(next);
               }}
             >
@@ -67,6 +74,7 @@ export function Findings({
             <button
               type="button"
               className="btn btn-quiet btn-sm"
+              aria-label={`${words.trust}, ${which}`}
               onClick={() => onTrust(finding)}
             >
               {words.trust}
