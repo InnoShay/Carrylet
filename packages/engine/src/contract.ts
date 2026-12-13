@@ -53,8 +53,21 @@ export interface FixJsonOptions {
   reading?: 'inside' | 'ends';
 }
 
+export interface LogTrimOptions {
+  tool: 'logTrim';
+  size?: 'short' | 'medium' | 'full';
+  /** Lines kept around each error. */
+  context?: number;
+  /** The person's question, put first. */
+  question?: string;
+}
+
 export type Options =
-  CleanCopyOptions | SafePasteOptions | WhatChangedOptions | FixJsonOptions;
+  | CleanCopyOptions
+  | SafePasteOptions
+  | WhatChangedOptions
+  | FixJsonOptions
+  | LogTrimOptions;
 
 export interface Input {
   text: string;

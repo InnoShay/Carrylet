@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import type { LogTrimOptions } from '../src/contract.ts';
+import { logTrim } from '../src/log-trim/log-trim.ts';
+
+function trim(text: string, options: Omit<LogTrimOptions, 'tool'> = {}) {
+  const out = logTrim({ text, options: { tool: 'logTrim', ...options } });
+  if ('error' in out) throw new Error(out.detail);
+  return out;
+}
+
+const noise = (n: number) =>
+  Array.from(
+    { length: n },
+    (_, i) =>
+      `2026-03-01T10:00:${String(i % 60).padStart(2, '0')}Z GET /health 200 in ${i}ms`,
+  );
+
+const NODE = [
+  ...noise(150),
+  '\u001b[33mWarning: cache is cold\u001b[0m',
+  ...noise(100),
+  "TypeError: Cannot read properties of undefined (reading 'id')",
+  '    at getUser (/app/src/users.js:14:22)',
+  ...Array.from(
+    { length: 40 },
+    (_, i) =>
+      `    at Layer.handle (/app/node_modules/express/lib/router/layer.js:${i}:5)`,
+  ),
+  '    at handler (/app/src/routes.js:8:3)',
+  ...noise(200),
+  'Error: request failed',
+  'Caused by: ConnectionRefused: db:5432',
+  ...noise(50),
+].join('\n');
+
+describe('a Node log', () => {
+  const out = trim(NODE);
+
+  it('keeps the errors, the cause and your own lines', () => {
+    for (const line of [
+      'TypeError: Cannot read',
+      '/app/src/users.js:14:22',
+      '/app/src/routes.js:8:3',
+      'Error: request failed',
+      'Caused by: ConnectionRefused',
+    ]) {
+      expect(out.text).toContain(line);
+    }
+  });
+
+  it('shrinks by at least 70 percent', () => {
+    expect(out.stats.after ?? Infinity).toBeLessThan((out.stats.before ?? 0) * 0.3);
+  });
+
+  it('says what it did', () => {
+    expect(out.text.split('\n')[0]).toMatch(
+      /^Trimmed from [\d,]+ lines to [\d,]+\. [\d,]+ repeats folded, 40 library frames folded\. Ask for the full log if you need it\.$/,
+    );
+  });
+
+  it('strips colour codes and keeps warnings at medium only', () => {
+    expect(out.text).toContain('Warning: cache is cold');
+    expect(out.text).not.toContain('\u001b');
+    expect(trim(NODE, { size: 'short' }).text).not.toContain('cache is cold');
+  });
+
+  it('lists each distinct error', () => {
+    expect(out.warnings).toContain(
+      "TypeError: Cannot read properties of undefined (reading 'id')",
+    );
+  });
+
+  it('can open a fold', () => {
+    const fold = out.changes.find((change) => change.reason.includes('library'));
+    expect(fold?.before).toContain('node_modules');
+  });
+});
+
+describe('other logs', () => {
+  it('keeps a Python cause far above the last error', () => {
+    const log = [
+      'Traceback (most recent call last):',
+      '  File "/srv/app/main.py", line 4, in run',
+      '    load()',
+      '  File "/usr/lib/python3.12/site-packages/lib/core.py", line 9, in load',
+      '    raise KeyError(name)',
+      "KeyError: 'token'",
+      ...noise(400),
+      'RuntimeError: shutting down',
+    ].join('\n');
+    const out = trim(log, { size: 'short' }).text;
+    expect(out).toContain("KeyError: 'token'");
+    expect(out).toContain('/srv/app/main.py');
+    expect(out).toContain('RuntimeError: shutting down');
+    expect(out).not.toContain('site-packages');
+  });
+
+  it('keeps every "Caused by" in Java and folds its library frames', () => {
+    const log = [
+      'Exception in thread "main" java.lang.IllegalStateException: boot failed',
+      '\tat com.acme.App.start(App.java:10)',
+      ...Array.from(
+        { length: 30 },
+        (_, i) => `\tat org.springframework.boot.Run.go(Run.java:${i})`,
+      ),
+      'Caused by: java.io.IOException: disk full',
+      '\tat java.base/java.io.FileOutputStream.write(Native Method)',
+      ...noise(300),
+    ].join('\n');
+    const out = trim(log).text;
+    expect(out).toContain('com.acme.App.start');
+    expect(out).toContain('Caused by: java.io.IOException: disk full');
+    expect(out).not.toContain('org.springframework');
+  });
+
+  it('keeps only the last state of a progress line', () => {
+    expect(trim('10%\r50%\r100% done', { size: 'full' }).text).toContain('100% done');
+    expect(trim('10%\r50%\r100% done', { size: 'full' }).text).not.toContain('50%');
+  });
+});
+
+describe('plain cases', () => {
+  it('leaves a short log alone', () => {
+    const out = trim('one\ntwo\nError: x');
+    expect(out.text).toBe('one\ntwo\nError: x');
+    expect(out.warnings).toContain('This log is already short.');
+  });
+
+  it('keeps the start and end when there is no error', () => {
+    const log = Array.from(
+      { length: 500 },
+      (_, i) =>
+        `step ${'abcdefghij'[i % 10]}${'klmnopqrst'[Math.floor(i / 10) % 10]}${'uvwxy'[Math.floor(i / 100)]} finished`,
+    ).join('\n');
+    const out = trim(log);
+    expect(out.warnings).toContain('No clear error. Kept the start and end.');
+    expect(out.text).toContain('step aku finished');
+    expect(out.text).toContain('step jty finished');
+    expect(out.stats.after ?? Infinity).toBeLessThan(60);
+  });
+
+  it('adds the question as the first line and estimates tokens', () => {
+    const out = trim(NODE, { question: 'Why does it crash?' });
+    expect(out.text.startsWith('Why does it crash?\n\n')).toBe(true);
+    expect(out.stats.tokens).toBe(Math.ceil(out.text.length / 4));
+  });
+
+  it.each([
+    'a'.repeat(1_000_000),
+    'at '.repeat(200_000),
+    '\u001b['.repeat(100_000),
+    'Error '.repeat(100_000),
+    'x\n'.repeat(200_000),
+  ])('answers quickly on hostile text %#', (text) => {
+    const started = performance.now();
+    trim(text);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+});
