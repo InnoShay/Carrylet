@@ -9,13 +9,19 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "biome check . && tsc -p tsconfig.json",
+    "dev": "pnpm --filter @carrylet/web run dev",
+    "check": "biome check . && tsc -p tsconfig.json && pnpm -r run typecheck",
     "test": "vitest run",
+    "build": "pnpm -r run build",
+    "size": "node scripts/size/check-size.ts",
+    "e2e": "playwright test",
     "licences": "node scripts/licences/write-report.ts",
-    "verify": "pnpm check && pnpm test && pnpm run licences"
+    "verify": "pnpm check && pnpm test && pnpm build && pnpm run size && pnpm e2e && pnpm run licences"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
     "typescript": "7.0.2",
     "vitest": "5.1.2",

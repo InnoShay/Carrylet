@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "carrylet",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Page views stay free because the Worker only runs for the API.
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}

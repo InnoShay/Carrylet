@@ -16,3 +16,7 @@ minimumReleaseAgeExclude:
   - "@biomejs/cli-win32-x64@2.6.11"
 
 savePrefix: ""
+allowBuilds:
+  esbuild: true
+  sharp: false
+  workerd: true
