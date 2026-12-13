@@ -1,0 +1,205 @@
+import {
+  CommandMenu,
+  Cursor,
+  Dock,
+  type DockItem,
+  Icon,
+  Logo,
+  Toast,
+  type ToastMessage,
+} from '@carrylet/ui';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { TOOL_ROUTES } from './routes.ts';
+import { local, read, write } from './storage.ts';
+import { strings } from './strings.ts';
+import { switchTheme } from './theme.ts';
+import type { ToolName, ToolProps } from './tools/tool.ts';
+
+const TOOLS = {
+  'clean-copy': lazy(async () => ({
+    default: (await import('./tools/CleanCopy.tsx')).CleanCopy,
+  })),
+  'safe-paste': lazy(async () => ({
+    default: (await import('./tools/SafePaste.tsx')).SafePaste,
+  })),
+};
+
+const ITEMS: (DockItem & { id: ToolName })[] = [
+  {
+    id: 'clean-copy',
+    name: 'Clean Copy',
+    href: TOOL_ROUTES['clean-copy'].path,
+    icon: 'clean',
+  },
+  {
+    id: 'safe-paste',
+    name: 'Safe Paste',
+    href: TOOL_ROUTES['safe-paste'].path,
+    icon: 'safe',
+  },
+];
+
+const LAST_KEY = 'carrylet.tool';
+const CURSOR_KEY = 'carrylet.cursor';
+
+function toolAt(path: string): ToolName {
+  const match = ITEMS.find((item) => item.href === path.replace(/\/$/, ''));
+  if (match) return match.id;
+  return ITEMS.find((item) => item.id === read(local, LAST_KEY))?.id ?? 'safe-paste';
+}
+
+export function Workspace() {
+  const [tool, setTool] = useState(() => toolAt(location.pathname));
+  // A tool stays in the page once opened, so it keeps what was typed.
+  const [opened, setOpened] = useState<ReadonlySet<ToolName>>(() => new Set([tool]));
+  const [carried, setCarried] = useState<{ to: ToolName; text: string; key: number }>();
+  const [message, setMessage] = useState<ToastMessage>();
+  const [menu, setMenu] = useState(false);
+  const [cursor, setCursor] = useState(() => read(local, CURSOR_KEY) !== false);
+
+  const show = useCallback((next: ToolName) => {
+    setTool(next);
+    setOpened((current) => new Set([...current, next]));
+    write(local, LAST_KEY, next);
+  }, []);
+
+  const go = useCallback(
+    (next: ToolName) => {
+      history.pushState(null, '', TOOL_ROUTES[next].path);
+      show(next);
+    },
+    [show],
+  );
+
+  useEffect(() => {
+    const back = () => show(toolAt(location.pathname));
+    const keys = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        setMenu((open) => !open);
+      }
+    };
+    addEventListener('popstate', back);
+    addEventListener('keydown', keys);
+    return () => {
+      removeEventListener('popstate', back);
+      removeEventListener('keydown', keys);
+    };
+  }, [show]);
+
+  useEffect(() => {
+    const name = () => {
+      document.title = document.hidden ? strings.away : TOOL_ROUTES[tool].title;
+    };
+    name();
+    document.addEventListener('visibilitychange', name);
+    return () => document.removeEventListener('visibilitychange', name);
+  }, [tool]);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(undefined), message.action ? 8000 : 4000);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  const notice = useCallback<ToolProps['onNotice']>((next) => {
+    setMessage(typeof next === 'string' ? { text: next } : next);
+  }, []);
+
+  const send = useCallback(
+    (to: ToolName, text: string) => {
+      setCarried({ to, text, key: Date.now() });
+      go(to);
+    },
+    [go],
+  );
+
+  const commands = [
+    ...ITEMS.map((item) => ({ id: item.id, name: item.name, run: () => go(item.id) })),
+    { id: 'theme', name: strings.theme, run: switchTheme },
+    {
+      id: 'cursor',
+      name: strings.cursor,
+      run: () => {
+        write(local, CURSOR_KEY, !cursor);
+        setCursor(!cursor);
+      },
+    },
+  ];
+  const current = ITEMS.find((item) => item.id === tool);
+
+  return (
+    <div className="app">
+      <header className="app-top">
+        <a className="brand" href="/">
+          <Logo />
+          {strings.name}
+        </a>
+        <span className="app-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={strings.search}
+            onClick={() => setMenu(true)}
+          >
+            <Icon name="search" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={strings.theme}
+            onClick={switchTheme}
+          >
+            <Icon name="sun" />
+          </button>
+        </span>
+      </header>
+      {current && (
+        <div className="notch" aria-hidden="true">
+          <Icon name={current.icon} />
+          {current.name}
+          <em>{strings.onDevice}</em>
+        </div>
+      )}
+      <main className="work">
+        <Suspense fallback={null}>
+          {ITEMS.filter((item) => opened.has(item.id)).map(({ id }) => {
+            const Tool = TOOLS[id];
+            return (
+              <div key={id} className="tool" hidden={id !== tool}>
+                <Tool
+                  active={id === tool}
+                  carried={carried?.to === id ? carried : undefined}
+                  onNotice={notice}
+                  onSend={send}
+                />
+              </div>
+            );
+          })}
+        </Suspense>
+      </main>
+      <Toast
+        message={message}
+        dismissLabel={strings.dismiss}
+        onDismiss={() => setMessage(undefined)}
+      />
+      <Dock
+        label={strings.tools}
+        items={ITEMS}
+        current={tool}
+        onOpen={(event, id) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          go(id as ToolName);
+        }}
+      />
+      <CommandMenu
+        label={strings.search}
+        commands={commands}
+        open={menu}
+        onClose={() => setMenu(false)}
+      />
+      {cursor && <Cursor />}
+    </div>
+  );
+}

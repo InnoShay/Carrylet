@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./detect": "./src/detect.ts"
+    "./detect": "./src/detect.ts",
+    "./trust": "./src/safe-paste/trusted.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
