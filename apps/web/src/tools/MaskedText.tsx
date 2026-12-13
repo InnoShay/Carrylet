@@ -1,9 +1,15 @@
-import type { ReactNode } from 'react';
-import { safePasteStrings as words } from '../strings.ts';
+import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { strings, safePasteStrings as words } from '../strings.ts';
 
 // Beyond this, a button for every word would slow the page down.
 const CLICKABLE_LIMIT = 4000;
 const PART = /(\[\[[A-Z0-9_]+\]\])|([\p{L}\p{M}\p{N}_'’-]{2,})/gu;
+const STEPS: Record<string, number> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
 
 /** The safe text, with stand-ins marked and every other word open to masking. */
 export function MaskedText({
@@ -13,31 +19,57 @@ export function MaskedText({
   text: string;
   onMask: (word: string) => void;
 }) {
+  // Tab reaches one word; the arrow keys move between them.
+  const [stop, setStop] = useState(0);
   const parts: ReactNode[] = [];
   let at = 0;
-  for (const match of text.slice(0, CLICKABLE_LIMIT * 4).matchAll(PART)) {
-    if (parts.length > CLICKABLE_LIMIT) break;
+  let count = 0;
+  let cut = false;
+  for (const match of text.matchAll(PART)) {
+    if (count >= CLICKABLE_LIMIT) {
+      cut = true;
+      break;
+    }
     const [whole, standIn] = match;
     parts.push(text.slice(at, match.index));
     at = match.index + whole.length;
+    if (standIn) {
+      parts.push(<mark key={match.index}>{whole}</mark>);
+      continue;
+    }
+    const place = count++;
     parts.push(
-      standIn ? (
-        <mark key={match.index}>{whole}</mark>
-      ) : (
-        <button
-          key={match.index}
-          type="button"
-          className="word"
-          // Reaching every word with Tab would be unusable; the list above is keyboard friendly.
-          tabIndex={-1}
-          title={words.maskWord(whole)}
-          onClick={() => onMask(whole)}
-        >
-          {whole}
-        </button>
-      ),
+      <button
+        key={match.index}
+        type="button"
+        className="word"
+        tabIndex={place === stop ? 0 : -1}
+        title={words.maskWord(whole)}
+        onFocus={() => setStop(place)}
+        onClick={() => onMask(whole)}
+      >
+        {whole}
+      </button>,
     );
   }
   parts.push(text.slice(at));
-  return <div className="out">{parts}</div>;
+
+  const move = (event: KeyboardEvent<HTMLFieldSetElement>) => {
+    const step = STEPS[event.key];
+    if (!step) return;
+    const all = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('.word')];
+    const next = all[all.indexOf(event.target as HTMLButtonElement) + step];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+  };
+
+  return (
+    <>
+      <fieldset className="out" aria-label={words.wordsToMask} onKeyDown={move}>
+        {parts}
+      </fieldset>
+      {cut && <p className="note">{strings.wordLimit}</p>}
+    </>
+  );
 }

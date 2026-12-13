@@ -13,7 +13,9 @@ import { TOOL_ROUTES } from './routes.ts';
 import { local, read, write } from './storage.ts';
 import { strings } from './strings.ts';
 import { switchTheme } from './theme.ts';
+import { ToolBoundary } from './tools/ToolBoundary.tsx';
 import type { ToolName, ToolProps } from './tools/tool.ts';
+import { loadVault } from './tools/vault.ts';
 
 const TOOLS = {
   'clean-copy': lazy(async () => ({
@@ -97,6 +99,23 @@ export function Workspace() {
   }, [tool]);
 
   useEffect(() => {
+    // Old values are erased whichever tool is open.
+    loadVault();
+    const timer = setInterval(loadVault, 15_000);
+    // A file dropped beside a box must not make the browser open it and leave.
+    const ignore = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    };
+    addEventListener('dragover', ignore);
+    addEventListener('drop', ignore);
+    return () => {
+      clearInterval(timer);
+      removeEventListener('dragover', ignore);
+      removeEventListener('drop', ignore);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(undefined), message.action ? 8000 : 4000);
     return () => clearTimeout(timer);
@@ -162,21 +181,23 @@ export function Workspace() {
         </div>
       )}
       <main className="work">
-        <Suspense fallback={null}>
-          {ITEMS.filter((item) => opened.has(item.id)).map(({ id }) => {
-            const Tool = TOOLS[id];
-            return (
-              <div key={id} className="tool" hidden={id !== tool}>
-                <Tool
-                  active={id === tool}
-                  carried={carried?.to === id ? carried : undefined}
-                  onNotice={notice}
-                  onSend={send}
-                />
-              </div>
-            );
-          })}
-        </Suspense>
+        {ITEMS.filter((item) => opened.has(item.id)).map(({ id }) => {
+          const Tool = TOOLS[id];
+          return (
+            <div key={id} className="tool" hidden={id !== tool}>
+              <ToolBoundary>
+                <Suspense fallback={null}>
+                  <Tool
+                    active={id === tool}
+                    carried={carried?.to === id ? carried : undefined}
+                    onNotice={notice}
+                    onSend={send}
+                  />
+                </Suspense>
+              </ToolBoundary>
+            </div>
+          );
+        })}
       </main>
       <Toast
         message={message}
@@ -195,6 +216,7 @@ export function Workspace() {
       />
       <CommandMenu
         label={strings.search}
+        emptyLabel={strings.noMatches}
         commands={commands}
         open={menu}
         onClose={() => setMenu(false)}

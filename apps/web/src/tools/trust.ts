@@ -25,3 +25,13 @@ export function trust(current: Trusted, value: string): Trusted {
   write(local, KEY, next);
   return next;
 }
+
+export function untrust(current: Trusted, value: string): Trusted {
+  const gone = fingerprint(value, current.salt);
+  const next = {
+    salt: current.salt,
+    fingerprints: current.fingerprints.filter((item) => item !== gone),
+  };
+  write(local, KEY, next);
+  return next;
+}

@@ -3,6 +3,7 @@ import { cleanCopy } from '../src/clean-copy/clean-copy.ts';
 import type { CleanCopyOptions, Destination, SafePasteOptions } from '../src/contract.ts';
 import { mask } from '../src/safe-paste/mask.ts';
 import { restore } from '../src/safe-paste/restore.ts';
+import { fingerprint } from '../src/safe-paste/trusted.ts';
 import { findSecrets } from '../src/secrets/find.ts';
 
 // Fake values, built from pieces so that no key-shaped text is stored.
@@ -253,4 +254,12 @@ describe('speed', () => {
     findSecrets(text);
     expect(performance.now() - started).toBeLessThan(2000);
   });
+});
+
+it('masks a value the person ticked, even one trusted before', () => {
+  const value = `AKIA${'Q7'.repeat(8)}`;
+  const trusted = { salt: 's', fingerprints: [fingerprint(value, 's')] };
+  const options = { tool: 'safePaste' as const, trusted, include: [value] };
+  const out = mask({ text: `key ${value}`, options }, { entries: [], counters: {} });
+  expect('error' in out ? '' : out.result.text).not.toContain(value);
 });
