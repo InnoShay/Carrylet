@@ -12,6 +12,7 @@ const BUILT: Partial<Record<ToolId, ToolName>> = {
   fixJson: 'fix-json',
   logTrim: 'log-trim',
   tableMove: 'table-mover',
+  chatCard: 'chat-card',
 };
 const nameOf = (tool: ToolName) => TOOL_ROUTES[tool].title.split(' · ')[0] ?? '';
 

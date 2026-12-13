@@ -1,3 +1,4 @@
+export { cardParts } from './card/parts.ts';
 export * from './contract.ts';
 export { detect, type Suggestion } from './detect.ts';
 export { findJsonBlocks, fixJson } from './json/fix-json.ts';

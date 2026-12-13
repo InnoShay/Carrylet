@@ -1,5 +1,6 @@
 import {
   anchorFor,
+  cardParts,
   detect,
   type Finding,
   findSecrets,
@@ -24,7 +25,16 @@ export type Job =
   | { kind: 'changed'; input: Input }
   | { kind: 'json'; input: Input }
   | { kind: 'table'; text: string; options: ReadOptions }
-  | { kind: 'logs'; input: Input };
+  | { kind: 'logs'; input: Input }
+  | {
+      kind: 'card';
+      text: string;
+      html?: string;
+      question: string;
+      /** Replace keys and personal details with stand-ins before drawing. */
+      hide: boolean;
+      charsPerLine: number;
+    };
 
 function maskWithFindings(input: Input, vault: Vault) {
   const masked = mask(input, vault);
@@ -65,7 +75,29 @@ function trimmed(input: Input) {
   return { ...out, secrets };
 }
 
+/** A picture is checked for secrets before it can be saved. */
+function card(job: Extract<Job, { kind: 'card' }>) {
+  let { text, question, html } = job;
+  if (job.hide) {
+    const empty = { entries: [], counters: {} };
+    const both = mask({ text: `${question}\u0000${text}` }, empty);
+    if ('error' in both) return both;
+    [question = '', text = ''] = both.result.text.split('\u0000');
+    // Formatting cannot be masked in place, so the plain words are used.
+    html = undefined;
+  }
+  const secrets = findSecrets(`${question}\n${text}`).filter(
+    (item) => item.certainty === 'sure' && !item.likelyHarmless,
+  ).length;
+  const parts = cardParts(text, {
+    charsPerLine: job.charsPerLine,
+    ...(html && { html }),
+  });
+  return { parts, question, secrets };
+}
+
 const jobs = {
+  card,
   changed: (job: Extract<Job, { kind: 'changed' }>) => compare(job.input),
   json: (job: Extract<Job, { kind: 'json' }>) => fixJson(job.input),
   table: (job: Extract<Job, { kind: 'table' }>) => readTables(job.text, job.options),

@@ -1,7 +1,7 @@
 export const strings = {
   name: 'Carrylet',
   line: 'Small tools for the things you move between apps. Your content stays on your device.',
-  status: 'Early version. Six text tools work; more are being built.',
+  status: 'Early version. Seven text tools work; more are being built.',
   open: 'Open in browser',
 
   onDevice: 'on this device',
@@ -290,3 +290,50 @@ export const logExample = () =>
       (_, i) => `10:01:${String(i).padStart(2, '0')} GET /health 200`,
     ),
   ].join('\n');
+
+export const cardStrings = {
+  title: 'Chat Card',
+  line: 'Share an answer as a tidy picture.',
+  placeholder: 'Paste the answer you want to share',
+  question: 'The question (optional)',
+  result: 'Card',
+  empty: 'The card appears as you paste.',
+  size: 'Size',
+  sizes: { square: 'Square', portrait: 'Portrait', story: 'Story', wide: 'Wide' },
+  theme: 'Look',
+  themes: {
+    light: 'Light',
+    dark: 'Dark',
+    paper: 'Paper',
+    terminal: 'Terminal',
+    gradient: 'Gradient',
+    minimal: 'Minimal',
+  },
+  mark: 'Small carrylet mark',
+  slides: (n: number) => (n === 1 ? '1 slide' : `${n} slides`),
+  split: (n: number) => `Split into ${n} slides.`,
+  slide: (at: number, of: number) => `Slide ${at} of ${of}`,
+  previous: 'Previous slide',
+  next: 'Next slide',
+  choose: 'Choose what to include',
+  highlight: 'Highlight a sentence',
+  none: 'None',
+  alt: 'Suggested description for people who cannot see it',
+  altStart: 'A card showing:',
+  copyAlt: 'Copy the description',
+  copy: 'Copy image',
+  download: 'Download PNG',
+  share: 'Share',
+  blocked: 'This image would show a key. Mask it first.',
+  hideThem: 'Mask it',
+  showAnyway: 'It is safe, show it anyway',
+  blank: 'This browser could not draw the picture.',
+  noCopy: 'This browser cannot copy images. Download it.',
+  noShare: 'This browser cannot share images. Download it.',
+  proof: 'A card is not proof of what anyone or anything said.',
+  image: 'image',
+  example: 'An answer with code',
+} as const;
+
+export const cardExample =
+  '## Why the list stays empty\n\nThe request runs before you are signed in. Wait for the session first.\n\n```js\nconst session = await getSession();\nif (!session) return; // nothing to load yet\nconst items = await load(session.id);\n```\n\n- Check the session\n- Then load the list';

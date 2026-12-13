@@ -58,7 +58,9 @@ export function ResultPane({
         <h2>{title}</h2>
         <span aria-live="polite">{job.current && tag}</span>
       </div>
-      <div className="pane-b" ref={bodyRef}>
+      {/* A result can be taller than its box, so the keyboard must be able to scroll it. */}
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: see above */}
+      <div className="pane-b" ref={bodyRef} tabIndex={0}>
         <Status
           job={job}
           icon={icon}

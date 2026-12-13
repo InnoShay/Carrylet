@@ -10,6 +10,7 @@ const SCREENS: Record<string, string[]> = {
   'fix-json': ['Workspace', 'FixJson'],
   'table-mover': ['Workspace', 'TableMover'],
   'log-trim': ['Workspace', 'LogTrim'],
+  'chat-card': ['Workspace', 'ChatCard'],
 };
 
 /**

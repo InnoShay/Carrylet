@@ -1,5 +1,11 @@
 export type ToolName =
-  'clean-copy' | 'safe-paste' | 'what-changed' | 'fix-json' | 'table-mover' | 'log-trim';
+  | 'clean-copy'
+  | 'safe-paste'
+  | 'what-changed'
+  | 'fix-json'
+  | 'table-mover'
+  | 'log-trim'
+  | 'chat-card';
 
 export interface Route {
   path: string;
@@ -15,4 +21,5 @@ export const TOOL_ROUTES: Record<ToolName | 'app', Route> = {
   'fix-json': { path: '/fix-json', title: 'Fix JSON · Carrylet' },
   'table-mover': { path: '/table-mover', title: 'Table Mover · Carrylet' },
   'log-trim': { path: '/log-trim', title: 'Log Trim · Carrylet' },
+  'chat-card': { path: '/chat-card', title: 'Chat Card · Carrylet' },
 };

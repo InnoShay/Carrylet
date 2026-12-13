@@ -11,6 +11,7 @@ Written by `pnpm run licences`.
 | diff | 9.0.0 | BSD-3-Clause | https://github.com/kpdecker/jsdiff#readme |
 | entities | 8.1.0, 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities#readme |
 | framer-motion | 15.0.2 | MIT |  |
+| html-to-image | 1.11.13 | MIT | https://github.com/bubkoo/html-to-image#readme |
 | jsonrepair | 3.15.0 | ISC | https://github.com/josdejong/jsonrepair#readme |
 | linkify-it | 6.1.0 | MIT | https://github.com/markdown-it/linkify-it#readme |
 | markdown-it | 15.0.3 | MIT | https://github.com/markdown-it/markdown-it#readme |

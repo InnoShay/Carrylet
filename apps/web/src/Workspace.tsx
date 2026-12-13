@@ -36,6 +36,9 @@ const TOOLS = {
   'log-trim': lazy(async () => ({
     default: (await import('./tools/LogTrim.tsx')).LogTrim,
   })),
+  'chat-card': lazy(async () => ({
+    default: (await import('./tools/ChatCard.tsx')).ChatCard,
+  })),
 };
 
 const item = (id: ToolName, name: string, icon: DockItem['icon']) => ({
@@ -52,6 +55,7 @@ const ITEMS: (DockItem & { id: ToolName })[] = [
   item('fix-json', 'Fix JSON', 'json'),
   item('table-mover', 'Table Mover', 'table'),
   item('log-trim', 'Log Trim', 'logs'),
+  item('chat-card', 'Chat Card', 'card'),
 ];
 
 const LAST_KEY = 'carrylet.tool';

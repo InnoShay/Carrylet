@@ -35,6 +35,11 @@ const PATHS = {
     'M3.5 10h17M10 10v9.5',
   ],
   logs: ['M4 6h16M4 10h9M4 14h16M4 18h9'],
+  card: [
+    'M8 3.5h8a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4z',
+    'M8 9h8M8 13h5',
+    'M16 17h.01',
+  ],
 } as const;
 
 export type IconName = keyof typeof PATHS;
