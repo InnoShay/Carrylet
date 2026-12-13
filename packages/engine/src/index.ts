@@ -8,5 +8,8 @@ export { mask } from './safe-paste/mask.ts';
 export { type Restored, restore } from './safe-paste/restore.ts';
 export { fingerprint } from './safe-paste/trusted.ts';
 export { type Category, type Finding, findSecrets } from './secrets/find.ts';
+export { type Delimiter, readTables, type Table } from './table/read.ts';
+export { dropColumn, sortRows, swapRowsAndColumns, unevenRows } from './table/shape.ts';
+export { type TableFormat, writeTable } from './table/write.ts';
 export { anchorFor, takeBack } from './what-changed/take-back.ts';
 export { whatChanged } from './what-changed/what-changed.ts';
