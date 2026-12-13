@@ -13,5 +13,8 @@ DerivedData/
 .env
 .env.*
 .dev.vars
+.dev.vars.*
+*.p12
+*.pem
 .DS_Store
 samples/private/
