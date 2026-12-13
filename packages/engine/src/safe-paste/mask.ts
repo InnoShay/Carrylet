@@ -20,10 +20,11 @@ const REASONS: Record<Finding['category'], string> = {
 
 function chosen(found: Finding, options: SafePasteOptions): boolean {
   if (options.exclude?.includes(found.value)) return false;
+  // A tick made now outweighs trust given earlier.
+  if (options.include?.includes(found.value)) return true;
   const { trusted } = options;
   if (trusted?.fingerprints.includes(fingerprint(found.value, trusted.salt)))
     return false;
-  if (options.include?.includes(found.value)) return true;
   if (found.certainty === 'maybe') return false;
   return found.category !== 'personal' || options.personal !== 'highlight';
 }
