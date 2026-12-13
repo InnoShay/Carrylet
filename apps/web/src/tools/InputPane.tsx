@@ -34,8 +34,9 @@ export function InputPane({
 }) {
   const paste = async () => {
     const pasted = await pasteFromClipboard();
-    if (pasted) onChange(pasted);
-    else onNotice(strings.pasteBlocked);
+    if (!pasted) onNotice(strings.pasteBlocked);
+    else if (!pasted.text && !pasted.html) onNotice(strings.nothingToPaste);
+    else onChange(pasted);
   };
   const open = async (file: File | undefined) => {
     if (!file) return;
@@ -45,7 +46,16 @@ export function InputPane({
   };
 
   return (
-    <section className="pane glass" aria-label={title}>
+    <section
+      className="pane glass"
+      aria-label={title}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        if (event.dataTransfer.files.length === 0) return;
+        event.preventDefault();
+        void open(event.dataTransfer.files[0]);
+      }}
+    >
       <div className="pane-h">
         <h2>{title}</h2>
         <span>
@@ -84,14 +94,8 @@ export function InputPane({
             event.preventDefault();
             onChange({ text: event.clipboardData.getData('text/plain'), html });
           }}
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            if (event.dataTransfer.files.length === 0) return;
-            event.preventDefault();
-            void open(event.dataTransfer.files[0]);
-          }}
         />
-        {source.text === '' && (
+        {source.text === '' && samples.length > 0 && (
           <div className="samples">
             {strings.tryExample}
             {samples.map((sample) => (

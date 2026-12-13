@@ -37,8 +37,14 @@ export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
   const [shown, setShown] = useState<Shown>('input');
   const preview = useRef<HTMLDivElement>(null);
 
+  const draft = useRef(source);
+  draft.current = source;
+
   useEffect(() => {
-    if (carried) setSource({ text: carried.text });
+    if (!carried) return;
+    if (draft.current.text && draft.current.text !== carried.text)
+      setBefore(draft.current);
+    setSource({ text: carried.text });
   }, [carried]);
 
   const job = useMemo((): Extract<Job, { kind: 'clean' }> | null => {
@@ -50,7 +56,7 @@ export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
 
   const out = job && state.data && !('error' in state.data) ? state.data : undefined;
   const error = state.data && 'error' in state.data ? state.data : undefined;
-  const ready = out !== undefined && !state.working;
+  const ready = out !== undefined && state.current;
   const missing =
     out?.warnings.some((warning) => warning.startsWith('Some words')) ?? false;
 
@@ -206,6 +212,9 @@ export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
           )}
           {listed && out && (
             <ul className="list">
+              {out.changes.length > 200 && (
+                <li className="row">{strings.showingFirst(200, out.changes.length)}</li>
+              )}
               {out.changes.slice(0, 200).map((item) => (
                 <li
                   key={`${item.start}-${item.end}-${item.kind}-${item.after}`}

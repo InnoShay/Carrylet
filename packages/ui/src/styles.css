@@ -877,9 +877,18 @@ mark {
   .panes {
     grid-template-columns: minmax(0, 1fr);
   }
-  .panes[data-show="input"] > :last-child,
-  .panes[data-show="result"] > :first-child {
+  .panes[data-show="result"] > :first-child,
+  .panes[data-show="input"] > :last-child > :not(.pane-f:last-child),
+  .panes[data-show="input"] > :last-child > .pane-f:last-child > :not(.primary-slot) {
     display: none;
+  }
+  /* Only the Copy button of the result stays while the input is shown. */
+  .panes[data-show="input"] > :last-child,
+  .panes[data-show="input"] > :last-child > .pane-f:last-child {
+    display: contents;
+  }
+  .toasts {
+    bottom: 150px;
   }
   .primary-slot {
     position: fixed;
@@ -894,6 +903,17 @@ mark {
   .dock {
     bottom: 12px;
   }
+}
+/* Little height, as on a phone on its side or a zoomed page: nothing floats over the text. */
+@media (max-width: 719px) and (max-height: 500px) {
+  .primary-slot {
+    position: static;
+  }
+}
+fieldset.out {
+  margin: 0;
+  border-width: 0;
+  min-inline-size: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
