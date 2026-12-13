@@ -42,6 +42,16 @@ describe('addBundled', () => {
     ]);
   });
 
+  it('drops a command-line helper that never ships, unless it is bundled', () => {
+    const listed = readPackages({
+      'PSF-2.0': [{ name: 'argparse', versions: ['3.0.4'] }],
+    });
+    expect(addBundled(listed, [])).toEqual([]);
+    expect(
+      addBundled(listed, [{ name: 'argparse', version: '3.0.4', identifier: 'PSF-2.0' }]),
+    ).toMatchObject([{ name: 'argparse', licence: 'PSF-2.0' }]);
+  });
+
   it('refuses a bundle list in an unexpected shape', () => {
     expect(() => addBundled([], { name: 'zed' })).toThrow();
   });

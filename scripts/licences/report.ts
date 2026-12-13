@@ -37,22 +37,37 @@ export function readPackages(listing: unknown): ShippedPackage[] {
     .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 
+// Listed as a dependency, but used only by another library's command-line tool.
+const COMMAND_LINE_ONLY = new Set(['argparse']);
+
 /**
  * A library listed only as a development dependency still ships if app code
  * imports it, so the bundler's own list is checked too.
  */
 export function addBundled(listed: ShippedPackage[], bundled: unknown): ShippedPackage[] {
-  const known = new Set(listed.map(({ name }) => name));
-  const missed = bundledSchema
-    .parse(bundled)
-    .filter(({ name }) => !known.has(name))
+  const parsed = bundledSchema.parse(bundled);
+  const inBundle = new Set(parsed.map(({ name }) => name));
+  const shipped = listed.filter(
+    ({ name }) => !COMMAND_LINE_ONLY.has(name) || inBundle.has(name),
+  );
+  // Another version of a listed library may carry another licence.
+  const known = new Set(
+    shipped.flatMap(({ name, versions, licence }) =>
+      versions.map((version) => `${name}@${version} ${licence}`),
+    ),
+  );
+  const missed = parsed
+    .filter(
+      ({ name, version, identifier = 'Unknown' }) =>
+        !known.has(`${name}@${version} ${identifier}`),
+    )
     .map(({ name, version, identifier = 'Unknown' }) => ({
       name,
       versions: [version],
       licence: identifier,
       homepage: '',
     }));
-  return [...listed, ...missed].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  return [...shipped, ...missed].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 
 export function renderReport(packages: ShippedPackage[]): string {
