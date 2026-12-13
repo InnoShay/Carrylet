@@ -1,0 +1,50 @@
+const ALLOWED = new Set([
+  'MIT',
+  'ISC',
+  'BSD-2-Clause',
+  'BSD-3-Clause',
+  'Apache-2.0',
+  'MPL-2.0',
+  'Unlicense',
+  '0BSD',
+  'Zlib',
+  'OFL-1.1',
+]);
+
+// Accepted by name because each ships as a separate chunk with its source linked.
+const EXCEPTIONS = new Map([['heic-to', 'LGPL-3.0']]);
+
+/** Reads an SPDX expression. Anything it cannot read is refused. */
+export function isAllowed(packageName: string, expression: string): boolean {
+  if (EXCEPTIONS.get(packageName) === expression) return true;
+  const tokens = expression.match(/[()]|[^\s()]+/g) ?? [];
+  let next = 0;
+
+  const term = (): boolean | undefined => {
+    const token = tokens[next++];
+    if (token === undefined || token === ')') return undefined;
+    if (token !== '(') return ALLOWED.has(token);
+    const inner = choice();
+    return tokens[next++] === ')' ? inner : undefined;
+  };
+
+  const chain = (
+    operator: string,
+    operand: () => boolean | undefined,
+    join: (a: boolean, b: boolean) => boolean,
+  ): boolean | undefined => {
+    let result = operand();
+    while (result !== undefined && tokens[next] === operator) {
+      next++;
+      const other = operand();
+      result = other === undefined ? undefined : join(result, other);
+    }
+    return result;
+  };
+
+  const all = () => chain('AND', term, (a, b) => a && b);
+  const choice = (): boolean | undefined => chain('OR', all, (a, b) => a || b);
+
+  const result = choice();
+  return result === true && next === tokens.length;
+}
