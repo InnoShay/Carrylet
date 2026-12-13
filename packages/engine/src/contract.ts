@@ -40,7 +40,21 @@ export interface WhatChangedOptions {
   ignoreFormatting?: boolean;
 }
 
-export type Options = CleanCopyOptions | SafePasteOptions | WhatChangedOptions;
+export interface FixJsonOptions {
+  tool: 'fixJson';
+  /** Spaces per level. 0 puts everything on one line. */
+  indent?: number;
+  sortKeys?: boolean;
+  /** Which of several JSON blocks to work on. */
+  block?: number;
+  /** Leaves out the item that was cut off. */
+  dropLast?: boolean;
+  /** Chosen when a quote mark can be read two ways. */
+  reading?: 'inside' | 'ends';
+}
+
+export type Options =
+  CleanCopyOptions | SafePasteOptions | WhatChangedOptions | FixJsonOptions;
 
 export interface Input {
   text: string;
@@ -58,6 +72,8 @@ export interface Change {
   start: number;
   end: number;
   reason: string;
+  /** The line in the input, where a tool works by line. */
+  line?: number;
   /** False means a guess, or a "maybe". */
   certain: boolean;
 }
