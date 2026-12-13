@@ -1,0 +1,22 @@
+{
+  "name": "@carrylet/engine",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./detect": "./src/detect.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "diff": "9.0.0",
+    "markdown-it": "15.0.3",
+    "parse5": "8.1.1"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0"
+  }
+}
