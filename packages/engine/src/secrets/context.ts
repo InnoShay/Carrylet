@@ -1,3 +1,4 @@
+import { entropy } from './entropy.ts';
 import type { Candidate } from './types.ts';
 
 // The value is quoted, or runs to the next space or separator.
@@ -39,16 +40,6 @@ function captured(
     if (candidate) found.push(candidate);
   }
   return found;
-}
-
-/** How mixed the characters are, in bits for each character. */
-function entropy(value: string): number {
-  const counts = new Map<string, number>();
-  for (const mark of value) counts.set(mark, (counts.get(mark) ?? 0) + 1);
-  return Array.from(counts.values()).reduce((sum, count) => {
-    const share = count / value.length;
-    return sum - share * Math.log2(share);
-  }, 0);
 }
 
 // Lock files and minified code are full of random strings that are not secrets.

@@ -2,6 +2,8 @@ import { findInContext } from './context.ts';
 import { joinSplitLines } from './join.ts';
 import { findKeys } from './keys.ts';
 import { findPersonal } from './personal.ts';
+import { RULES } from './rules.generated.ts';
+import { findByRules } from './rules.ts';
 import type { Candidate, Finding } from './types.ts';
 
 export type { Category, Finding } from './types.ts';
@@ -71,13 +73,15 @@ export function findSecrets(
   options: { words?: string[] } = {},
 ): Finding[] {
   const joined = joinSplitLines(input);
-  const inJoined = [...findKeys(joined.text), ...findInContext(joined.text)].map(
-    (found) => ({
-      ...found,
-      start: joined.original(found.start),
-      end: joined.original(found.end - 1) + 1,
-    }),
-  );
+  const inJoined = [
+    ...findKeys(joined.text),
+    ...findByRules(joined.text, RULES),
+    ...findInContext(joined.text),
+  ].map((found) => ({
+    ...found,
+    start: joined.original(found.start),
+    end: joined.original(found.end - 1) + 1,
+  }));
   const all = [
     ...inJoined,
     ...findPersonal(input),
