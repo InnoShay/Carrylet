@@ -1,19 +1,30 @@
 import {
+  anchorFor,
   detect,
   type Finding,
   findSecrets,
+  fixJson,
   type Input,
+  logTrim,
   mask,
+  type ReadOptions,
+  readTables,
   restore,
   run,
   type Vault,
+  whatChanged,
+  wordPieces,
 } from '@carrylet/engine';
 
 export type Job =
   | { kind: 'clean'; input: Input }
   | { kind: 'mask'; input: Input; vault: Vault }
   | { kind: 'restore'; reply: string; vault: Vault }
-  | { kind: 'detect'; input: Input };
+  | { kind: 'detect'; input: Input }
+  | { kind: 'changed'; input: Input }
+  | { kind: 'json'; input: Input }
+  | { kind: 'table'; text: string; options: ReadOptions }
+  | { kind: 'logs'; input: Input };
 
 function maskWithFindings(input: Input, vault: Vault) {
   const masked = mask(input, vault);
@@ -28,7 +39,37 @@ function maskWithFindings(input: Input, vault: Vault) {
   return { ...masked, findings };
 }
 
+// Only the first changes get word marks and a place to be put back.
+const DETAILED = 200;
+
+function compare(input: Input) {
+  const out = whatChanged(input);
+  if ('error' in out) return out;
+  const after = (input.second ?? '').replace(/\r\n?/g, '\n');
+  const before = input.text.replace(/\r\n?/g, '\n');
+  const details = out.changes.slice(0, DETAILED).map((change) => ({
+    pieces:
+      change.kind === 'altered' ? wordPieces(change.before, change.after) : undefined,
+    anchor: change.kind === 'removed' ? anchorFor(before, after, change) : undefined,
+  }));
+  return { ...out, details };
+}
+
+/** Trimmed logs are checked for secrets before they are shared. */
+function trimmed(input: Input) {
+  const out = logTrim(input);
+  if ('error' in out) return out;
+  const secrets = findSecrets(out.text).filter(
+    (item) => item.certainty === 'sure' && !item.likelyHarmless,
+  ).length;
+  return { ...out, secrets };
+}
+
 const jobs = {
+  changed: (job: Extract<Job, { kind: 'changed' }>) => compare(job.input),
+  json: (job: Extract<Job, { kind: 'json' }>) => fixJson(job.input),
+  table: (job: Extract<Job, { kind: 'table' }>) => readTables(job.text, job.options),
+  logs: (job: Extract<Job, { kind: 'logs' }>) => trimmed(job.input),
   clean: (job: Extract<Job, { kind: 'clean' }>) => run('cleanCopy', job.input),
   mask: (job: Extract<Job, { kind: 'mask' }>) => maskWithFindings(job.input, job.vault),
   restore: (job: Extract<Job, { kind: 'restore' }>) => restore(job.reply, job.vault),

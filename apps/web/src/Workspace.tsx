@@ -24,21 +24,34 @@ const TOOLS = {
   'safe-paste': lazy(async () => ({
     default: (await import('./tools/SafePaste.tsx')).SafePaste,
   })),
+  'what-changed': lazy(async () => ({
+    default: (await import('./tools/WhatChanged.tsx')).WhatChanged,
+  })),
+  'fix-json': lazy(async () => ({
+    default: (await import('./tools/FixJson.tsx')).FixJson,
+  })),
+  'table-mover': lazy(async () => ({
+    default: (await import('./tools/TableMover.tsx')).TableMover,
+  })),
+  'log-trim': lazy(async () => ({
+    default: (await import('./tools/LogTrim.tsx')).LogTrim,
+  })),
 };
 
+const item = (id: ToolName, name: string, icon: DockItem['icon']) => ({
+  id,
+  name,
+  icon,
+  href: TOOL_ROUTES[id].path,
+});
+
 const ITEMS: (DockItem & { id: ToolName })[] = [
-  {
-    id: 'clean-copy',
-    name: 'Clean Copy',
-    href: TOOL_ROUTES['clean-copy'].path,
-    icon: 'clean',
-  },
-  {
-    id: 'safe-paste',
-    name: 'Safe Paste',
-    href: TOOL_ROUTES['safe-paste'].path,
-    icon: 'safe',
-  },
+  item('clean-copy', 'Clean Copy', 'clean'),
+  item('safe-paste', 'Safe Paste', 'safe'),
+  item('what-changed', 'What Changed', 'diff'),
+  item('fix-json', 'Fix JSON', 'json'),
+  item('table-mover', 'Table Mover', 'table'),
+  item('log-trim', 'Log Trim', 'logs'),
 ];
 
 const LAST_KEY = 'carrylet.tool';

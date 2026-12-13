@@ -70,22 +70,31 @@ export function repairsBetween(before: string, after: string): Change[] | undefi
   let at = 0;
   let removed: Token[] = [];
   let added: string[] = [];
-  const flush = () => {
-    if (removed.length === 0 && added.length === 0) return;
-    const atEnd = at >= old.length;
-    const last = removed.at(-1);
+  const record = (gone: Token[], fresh: string[], atEnd: boolean) => {
+    const last = gone.at(-1);
     const previous = old[at - removed.length - 1];
-    const start = removed[0]?.at ?? (previous ? previous.at + previous.text.length : 0);
+    const start = gone[0]?.at ?? (previous ? previous.at + previous.text.length : 0);
     const end = last ? last.at + last.text.length : start;
     changes.push({
-      kind: removed.length === 0 ? 'added' : added.length === 0 ? 'removed' : 'altered',
+      kind: gone.length === 0 ? 'added' : fresh.length === 0 ? 'removed' : 'altered',
       before: before.slice(start, end),
-      after: added.join(''),
+      after: fresh.join(''),
       start,
       end,
       line: lineOf(start),
-      ...name(removed, added, atEnd),
+      ...name(gone, fresh, atEnd),
     });
+  };
+  const flush = () => {
+    if (removed.length === 0 && added.length === 0) return;
+    const atEnd = at >= old.length;
+    // A trailing comma beside another fix is named on its own.
+    const comma =
+      removed.length > 1 && removed.at(-1)?.text === ',' && added.at(-1) !== ','
+        ? removed.at(-1)
+        : undefined;
+    record(comma ? removed.slice(0, -1) : removed, added, atEnd && !comma);
+    if (comma) record([comma], [], false);
     removed = [];
     added = [];
   };

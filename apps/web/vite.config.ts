@@ -6,6 +6,10 @@ const SCREENS: Record<string, string[]> = {
   app: ['Workspace'],
   'clean-copy': ['Workspace', 'CleanCopy'],
   'safe-paste': ['Workspace', 'SafePaste'],
+  'what-changed': ['Workspace', 'WhatChanged'],
+  'fix-json': ['Workspace', 'FixJson'],
+  'table-mover': ['Workspace', 'TableMover'],
+  'log-trim': ['Workspace', 'LogTrim'],
 };
 
 /**
