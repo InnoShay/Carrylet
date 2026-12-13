@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { LIMIT_BYTES, scriptsOf } from './budget.ts';
+import { problemWith, scriptsOf } from './budget.ts';
 
 const root = 'apps/web/dist';
 const pages = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) =>
@@ -10,13 +10,15 @@ const pages = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f
 if (pages.length === 0) throw new Error(`No pages in ${root}. Build first.`);
 
 for (const page of pages) {
-  const bytes = scriptsOf(readFileSync(join(root, page), 'utf8')).reduce(
+  const scripts = scriptsOf(readFileSync(join(root, page), 'utf8'));
+  const bytes = scripts.reduce(
     (total, script) => total + gzipSync(readFileSync(join(root, script))).length,
     0,
   );
   console.log(`${page}: ${(bytes / 1024).toFixed(1)} KB of JavaScript`);
-  if (bytes > LIMIT_BYTES) {
-    console.error(`${page} is over the ${LIMIT_BYTES / 1024} KB limit.`);
+  const problem = problemWith(page, scripts.length, bytes);
+  if (problem) {
+    console.error(problem);
     process.exitCode = 1;
   }
 }

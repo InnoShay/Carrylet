@@ -18,8 +18,24 @@ describe('worker', () => {
   it('refuses other methods on the health check', async () => {
     const response = await call('/api/v1/health', 'POST').response;
     expect(response.status).toBe(405);
-    expect(response.headers.get('Allow')).toBe('GET');
+    expect(response.headers.get('Allow')).toBe('GET, HEAD');
   });
+
+  it('answers HEAD for uptime monitors, without a body', async () => {
+    const response = await call('/api/v1/health', 'HEAD').response;
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('');
+  });
+
+  it.each(['/api/v1/health', '/api/nothing'])(
+    'sends security headers with %s',
+    async (path) => {
+      const { headers } = await call(path).response;
+      expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
+      expect(headers.get('Cache-Control')).toBe('no-store');
+    },
+  );
 
   it('returns 404 for an unknown API path without touching the site files', async () => {
     const { response, assets } = call('/api/nothing');

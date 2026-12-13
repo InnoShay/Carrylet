@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readPackages, renderReport } from './report.ts';
+import { addBundled, readPackages, renderReport } from './report.ts';
 
 const listing = {
   MIT: [
@@ -24,6 +24,26 @@ describe('readPackages', () => {
 
   it('refuses a listing in an unexpected shape', () => {
     expect(() => readPackages({ MIT: 'nope' })).toThrow();
+  });
+});
+
+describe('addBundled', () => {
+  it('adds what the bundler included but the dependency list missed', () => {
+    const shipped = addBundled(readPackages(listing), [
+      { name: 'zed', version: '2.0.0', identifier: 'MIT' },
+      { name: 'sneaky', version: '3.0.0', identifier: 'GPL-3.0' },
+      { name: 'silent', version: '1.0.0' },
+    ]);
+    expect(shipped.map(({ name, licence }) => [name, licence])).toEqual([
+      ['bad', 'GPL-3.0'],
+      ['silent', 'Unknown'],
+      ['sneaky', 'GPL-3.0'],
+      ['zed', 'MIT'],
+    ]);
+  });
+
+  it('refuses a bundle list in an unexpected shape', () => {
+    expect(() => addBundled([], { name: 'zed' })).toThrow();
   });
 });
 

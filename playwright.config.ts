@@ -13,8 +13,9 @@ export default defineConfig({
   ],
   // The Worker serves the built site, so headers and error pages are the real ones.
   webServer: {
-    command: 'pnpm --filter @carrylet/worker run serve',
+    command: 'pnpm build && pnpm --filter @carrylet/worker run serve',
     url,
-    reuseExistingServer: !process.env.CI,
+    // A server already on this port could be serving an old build.
+    reuseExistingServer: false,
   },
 });

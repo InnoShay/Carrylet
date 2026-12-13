@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scriptsOf } from './budget.ts';
+import { LIMIT_BYTES, problemWith, scriptsOf } from './budget.ts';
 
 describe('scriptsOf', () => {
   it('finds entry scripts and preloaded modules once each', () => {
@@ -14,5 +14,23 @@ describe('scriptsOf', () => {
 
   it('returns nothing for a page without scripts', () => {
     expect(scriptsOf('<h1>Page not found</h1>')).toEqual([]);
+  });
+});
+
+describe('problemWith', () => {
+  it('accepts a page at the limit', () => {
+    expect(problemWith('index.html', 1, LIMIT_BYTES)).toBeUndefined();
+  });
+
+  it('refuses a page over the limit', () => {
+    expect(problemWith('index.html', 1, LIMIT_BYTES + 1)).toContain('over the');
+  });
+
+  it('refuses an app page where no script was found, so a miss cannot pass', () => {
+    expect(problemWith('index.html', 0, 0)).toContain('No script found');
+  });
+
+  it('accepts the plain not-found page', () => {
+    expect(problemWith('404.html', 0, 0)).toBeUndefined();
   });
 });

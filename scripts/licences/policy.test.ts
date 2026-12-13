@@ -41,6 +41,8 @@ describe('isAllowed', () => {
 
   it('rejects text it cannot read', () => {
     expect(isAllowed('some-package', 'MIT OR')).toBe(false);
+    expect(isAllowed('some-package', 'AND OR MIT')).toBe(false);
+    expect(isAllowed('some-package', 'MIT OR AND')).toBe(false);
     expect(isAllowed('some-package', '(MIT')).toBe(false);
     expect(isAllowed('some-package', 'SEE LICENSE IN LICENSE')).toBe(false);
   });

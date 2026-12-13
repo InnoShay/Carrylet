@@ -44,9 +44,22 @@ test('fits a 360 px screen', async ({ page }) => {
 
 test('sends the security headers', async ({ request }) => {
   const headers = (await request.get('/')).headers();
-  expect(headers['content-security-policy']).toContain("default-src 'self'");
-  expect(headers['x-content-type-options']).toBe('nosniff');
-  expect(headers['referrer-policy']).toBe('no-referrer');
+  expect(headers).toMatchObject({
+    'content-security-policy':
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+    'strict-transport-security': 'max-age=31536000; includeSubDomains',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+    'permissions-policy':
+      'camera=(), microphone=(), geolocation=(), display-capture=(self)',
+  });
+});
+
+test('ships the licence notices', async ({ request }) => {
+  const notices = await (await request.get('/licences.json')).json();
+  expect(notices).toContainEqual(
+    expect.objectContaining({ name: 'react', text: expect.stringContaining('MIT') }),
+  );
 });
 
 test('answers the health check and shows a page for unknown paths', async ({

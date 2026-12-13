@@ -25,11 +25,17 @@ jobs:
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
+          tip=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
             echo "::notice::Deploy skipped: the Cloudflare secrets are not set yet."
+          elif [ "$SHA" != "$tip" ]; then
+            echo "::notice::Deploy skipped: main has moved on, so this build is old."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.secrets.outputs.ready == 'true'
@@ -52,9 +58,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
         run: |
           pnpm --filter @carrylet/worker run release | tee deploy.log
-          url=$(grep -ohE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
+          url=${SITE_URL:-$(grep -ohE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)}
           test -n "$url"
           curl --fail --silent --show-error --retry 5 --retry-all-errors "$url/" > /dev/null
-          curl --fail --silent --show-error --retry 5 --retry-all-errors "$url/api/v1/health"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$url/api/v1/health" | grep -q '"ok":true'

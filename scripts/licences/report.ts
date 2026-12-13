@@ -11,6 +11,10 @@ const listingSchema = z.record(
   ),
 );
 
+const bundledSchema = z.array(
+  z.object({ name: z.string(), version: z.string(), identifier: z.string().optional() }),
+);
+
 export interface ShippedPackage {
   name: string;
   versions: string[];
@@ -31,6 +35,24 @@ export function readPackages(listing: unknown): ShippedPackage[] {
     )
     .filter(({ name }) => !name.startsWith('@carrylet/'))
     .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+}
+
+/**
+ * A library listed only as a development dependency still ships if app code
+ * imports it, so the bundler's own list is checked too.
+ */
+export function addBundled(listed: ShippedPackage[], bundled: unknown): ShippedPackage[] {
+  const known = new Set(listed.map(({ name }) => name));
+  const missed = bundledSchema
+    .parse(bundled)
+    .filter(({ name }) => !known.has(name))
+    .map(({ name, version, identifier = 'Unknown' }) => ({
+      name,
+      versions: [version],
+      licence: identifier,
+      homepage: '',
+    }));
+  return [...listed, ...missed].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 
 export function renderReport(packages: ShippedPackage[]): string {

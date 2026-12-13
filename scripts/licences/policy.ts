@@ -12,6 +12,8 @@ const ALLOWED = new Set([
 ]);
 
 // Accepted by name because each ships as a separate chunk with its source linked.
+const OPERATORS = new Set(['AND', 'OR', 'WITH']);
+
 const EXCEPTIONS = new Map([['heic-to', 'LGPL-3.0']]);
 
 /** Reads an SPDX expression. Anything it cannot read is refused. */
@@ -22,7 +24,7 @@ export function isAllowed(packageName: string, expression: string): boolean {
 
   const term = (): boolean | undefined => {
     const token = tokens[next++];
-    if (token === undefined || token === ')') return undefined;
+    if (token === undefined || token === ')' || OPERATORS.has(token)) return undefined;
     if (token !== '(') return ALLOWED.has(token);
     const inner = choice();
     return tokens[next++] === ')' ? inner : undefined;
