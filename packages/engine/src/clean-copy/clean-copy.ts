@@ -8,7 +8,7 @@ import type {
 import { tooLarge } from '../limits.ts';
 import { listChanges } from './changes.ts';
 import { findChatter } from './chatter.ts';
-import { hasOpenFence, numberFootnotes } from './footnotes.ts';
+import { hasOpenFence, prepareMarkdown } from './footnotes.ts';
 import { fromHtml } from './from-html.ts';
 import { fromMarkdown } from './from-markdown.ts';
 import { missingWords } from './safety.ts';
@@ -16,7 +16,7 @@ import { tidy } from './tidy.ts';
 import { toHtml } from './to-html.ts';
 import { toMarkdown } from './to-markdown.ts';
 import { PLAIN, STYLES, toText } from './to-text.ts';
-import { type Block, plainText } from './tree.ts';
+import type { Block } from './tree.ts';
 
 const CITED = /【[^】\n]{0,100}】|\[\d{1,3}(?:[,–-] ?\d{1,3}){0,8}\]/g;
 
@@ -87,9 +87,8 @@ export function cleanCopy(input: Input): Result | EngineError {
         ? input.options
         : { tool: 'cleanCopy', destination: 'plain' };
     const source = input.text.replace(/\r\n?/g, '\n');
-    const parsed = input.html
-      ? fromHtml(input.html)
-      : fromMarkdown(numberFootnotes(source));
+    const page = input.html ? fromHtml(input.html) : undefined;
+    const parsed = page?.blocks ?? fromMarkdown(prepareMarkdown(source));
     const chatter = findChatter(parsed);
     const removed = options.removeChatter
       ? new Set(chatter.map((item) => item.index))
@@ -103,14 +102,17 @@ export function cleanCopy(input: Input): Result | EngineError {
 
     const changes: Change[] = listChanges(source, text, 'Changed for where it is going.');
     if (!options.removeChatter) {
+      const paragraphs = source.trim().split(/\n[ \t]*\n/);
       for (const item of chatter) {
-        const start = Math.max(0, source.indexOf(item.text));
+        // Only the first or last paragraph is ever chatter.
+        const raw = (item.index === 0 ? paragraphs[0] : paragraphs.at(-1)) ?? '';
+        const start = item.index === 0 ? source.indexOf(raw) : source.lastIndexOf(raw);
         changes.push({
           kind: 'removed',
-          before: item.text,
-          after: item.text,
+          before: raw,
+          after: raw,
           start,
-          end: start + item.text.length,
+          end: start + raw.length,
           reason: 'Chatter. Tick to remove it.',
           certain: false,
         });
@@ -122,9 +124,8 @@ export function cleanCopy(input: Input): Result | EngineError {
       ...(options.removeCitations ? (source.match(CITED) ?? []) : []),
     ];
     const warnings = warningsFor(parsed, source, options);
-    // Raw HTML input has no Markdown syntax, so its own text is what must survive.
-    const original = input.html ? parsed.map(wordsOf).join(' ') : source;
-    const missing = missingWords(original, `${text} ${html ?? ''}`, chosen);
+    // A web page has no Markdown syntax, so all of its own words must survive.
+    const missing = missingWords(page?.words ?? source, text, chosen);
     if (missing.length > 0) {
       warnings.push(
         `Some words may be missing: ${[...new Set(missing)].slice(0, 5).join(', ')}. Compare with the original.`,
@@ -135,7 +136,7 @@ export function cleanCopy(input: Input): Result | EngineError {
     return {
       text,
       ...(html === undefined ? {} : { html }),
-      changes,
+      changes: inInput(input.text, changes),
       warnings,
       stats: {
         changes: changes.filter((change) => change.certain).length,
@@ -148,20 +149,23 @@ export function cleanCopy(input: Input): Result | EngineError {
   }
 }
 
-function wordsOf(block: Block): string {
-  switch (block.kind) {
-    case 'paragraph':
-    case 'heading':
-      return plainText(block.children);
-    case 'code':
-      return block.text;
-    case 'quote':
-      return block.blocks.map(wordsOf).join(' ');
-    case 'list':
-      return block.items.flatMap((item) => item.blocks.map(wordsOf)).join(' ');
-    case 'table':
-      return [block.head, ...block.rows].flat().map(plainText).join(' ');
-    case 'rule':
-      return '';
-  }
+/** Offsets were measured with plain line breaks; point them back into the input. */
+function inInput(text: string, changes: Change[]): Change[] {
+  const cuts = Array.from(text.matchAll(/\r\n/g), (match, i) => match.index - i);
+  if (cuts.length === 0) return changes;
+  const original = (index: number) => {
+    let low = 0;
+    let high = cuts.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((cuts[middle] ?? 0) < index) low = middle + 1;
+      else high = middle;
+    }
+    return index + low;
+  };
+  return changes.map((change) => ({
+    ...change,
+    start: original(change.start),
+    end: original(change.end),
+  }));
 }

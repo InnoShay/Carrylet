@@ -86,3 +86,12 @@ describe('all rules together', () => {
     expect(performance.now() - started).toBeLessThan(5000);
   });
 });
+
+describe.each(RULES.map((rule) => [rule.id, rule] as const))('rule %s', (id, rule) => {
+  it('covers most of a sample, not a small part of it', () => {
+    const sample = sampleOf(parsePattern(sources.get(id) ?? ''));
+    const found = findByRules(`${rule.keywords[0]} ${sample}`, [rule]);
+    const longest = Math.max(...found.map((item) => item.end - item.start));
+    expect(longest).toBeGreaterThanOrEqual(8);
+  });
+});

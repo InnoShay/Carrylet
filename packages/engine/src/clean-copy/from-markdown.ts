@@ -7,6 +7,26 @@ type Token = ReturnType<ReturnType<typeof MarkdownIt>['parse']>[number];
 const parser = MarkdownIt({ html: false, linkify: false });
 parser.validateLink = () => true;
 
+// "3*4*5", "a*b" and "__init__" are written as they look, not as emphasis. This
+// runs only on ordinary text, never inside code.
+const WORD_MARK = /[\p{L}\p{N}]/u;
+const DUNDER = /__[A-Za-z0-9_]{1,80}?__(?![A-Za-z0-9_])/y;
+parser.inline.ruler.before('emphasis', 'literal', (state, silent) => {
+  const { src, pos } = state;
+  const before = src[pos - 1] ?? '';
+  let text = '';
+  if (src[pos] === '*' && WORD_MARK.test(before) && WORD_MARK.test(src[pos + 1] ?? '')) {
+    text = '*';
+  } else if (src[pos] === '_' && !/[A-Za-z0-9_]/.test(before)) {
+    DUNDER.lastIndex = pos;
+    text = DUNDER.exec(src)?.[0] ?? '';
+  }
+  if (!text) return false;
+  if (!silent) state.pending += text;
+  state.pos += text.length;
+  return true;
+});
+
 function inlines(tokens: Token[]): Inline[] {
   const root: Inline[] = [];
   const open: Inline[][] = [root];
@@ -70,7 +90,7 @@ export function fromMarkdown(markdown: string): Block[] {
   const inlineUntil = (close: string): Inline[] => {
     const found: Inline[] = [];
     for (let token = tokens[at++]; token && token.type !== close; token = tokens[at++]) {
-      found.push(...inlines(token.children ?? []));
+      for (const each of inlines(token.children ?? [])) found.push(each);
     }
     return found;
   };

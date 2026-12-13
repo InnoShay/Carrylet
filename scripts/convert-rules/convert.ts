@@ -1,6 +1,38 @@
 import { z } from 'zod';
 import { hasNestedRepeat, toSource } from './emit.ts';
-import { parsePattern } from './pattern.ts';
+import { type Node, parsePattern } from './pattern.ts';
+
+const captures = (node: Node): number => {
+  if (node.kind === 'repeat') return captures(node.node);
+  if (node.kind !== 'group') return 0;
+  const inner = node.options.flat().reduce((sum, child) => sum + captures(child), 0);
+  return inner + (node.capture ? 1 : 0);
+};
+
+/**
+ * The group that holds the secret. A group inside a repeat or a choice is only
+ * a part of it, so then the whole match is used (0).
+ */
+function secretGroup(tree: Node[][], named: number | undefined): number {
+  if (named) return named;
+  const [only, ...others] = tree;
+  if (!only || others.length > 0) return 0;
+  let before = 0;
+  for (const node of only) {
+    if (node.kind === 'group' && node.capture) return before + 1;
+    before += captures(node);
+  }
+  return 0;
+}
+
+// Many rules open with "any few characters, then the name". When a group holds
+// the secret this changes nothing that is kept, and dropping it is far faster.
+function withoutLead(tree: Node[][], group: number): Node[][] {
+  const [only, ...others] = tree;
+  const [first, ...rest] = only ?? [];
+  const lead = first?.kind === 'repeat' && first.lazy && first.min === 0;
+  return group > 0 && others.length === 0 && lead ? [rest] : tree;
+}
 
 const allowSchema = z.object({
   regexes: z.array(z.string()).optional(),
@@ -42,6 +74,12 @@ export interface Conversion {
   rejected: { id: string; why: string }[];
 }
 
+// Stricter than the source, where the source would hide ordinary text.
+const EXTRA_EXCEPT: Record<string, string[]> = {
+  // Without its prefix this shape is also every commit hash.
+  'sourcegraph-access-token': ['^[a-fA-F0-9]{40}$'],
+};
+
 // Left out on purpose, with the reason shown in the report.
 const SKIPPED: Record<string, string> = {
   'generic-api-key':
@@ -54,7 +92,8 @@ function convertOne(rule: SourceRule): Rule {
   if (!rule.keywords?.length) throw new Error('has no keyword to gate it');
   const tree = parsePattern(rule.regex);
   if (hasNestedRepeat(tree)) throw new Error('has nested repeats');
-  const source = toSource(tree);
+  const group = secretGroup(tree, rule.secretGroup);
+  const source = toSource(withoutLead(tree, group));
   new RegExp(source, 'dg');
 
   // Exceptions that depend on a file name or need every condition do not apply to pastes.
@@ -70,8 +109,8 @@ function convertOne(rule: SourceRule): Rule {
     source,
     keywords: rule.keywords.map((keyword) => keyword.toLowerCase()),
     entropy: rule.entropy ?? 0,
-    group: rule.secretGroup ?? 0,
-    except,
+    group,
+    except: [...except, ...(EXTRA_EXCEPT[rule.id] ?? [])],
     stopwords: allow.flatMap((item) => item.stopwords ?? []),
   };
 }

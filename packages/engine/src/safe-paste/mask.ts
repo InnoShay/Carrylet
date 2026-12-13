@@ -39,12 +39,14 @@ export function mask(
       input.options?.tool === 'safePaste' ? input.options : { tool: 'safePaste' };
     const { text } = input;
     const words = options.words ?? [];
-    let found = findSecrets(text, { words });
+    const masks = (finding: Finding) => chosen(finding, options);
+    let found = findSecrets(text, { words, masks });
     // Chosen values that no check found are the words the person clicked.
     const clicked = (options.include ?? []).filter(
       (value) => !found.some((item) => item.value === value),
     );
-    if (clicked.length > 0) found = findSecrets(text, { words: [...words, ...clicked] });
+    if (clicked.length > 0)
+      found = findSecrets(text, { words: [...words, ...clicked], masks });
     const maker = standInMaker(vault, text);
     const changes: Change[] = [];
     let out = '';

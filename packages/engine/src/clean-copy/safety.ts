@@ -1,7 +1,11 @@
 import { HIDDEN } from './tidy.ts';
 
+// Marks are dropped first, so "un**bold**" and "unbold" count as the same word.
 const words = (text: string) =>
-  text.replace(HIDDEN, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  text
+    .replace(HIDDEN, '')
+    .replace(/[*_~`\\]/g, '')
+    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
 // Parts of Markdown that are syntax rather than words.
 const syntax = (markdown: string) =>
@@ -9,6 +13,7 @@ const syntax = (markdown: string) =>
     .replace(/^[ \t]{0,3}(?:```|~~~)[^\n]*$/gm, ' ')
     .replace(/&#?\w{1,12};/g, ' ')
     .replace(/\[\^[^\]\s]{1,40}\]/g, ' ')
+    .replace(/^([ \t]{0,40}(?:[-*+]|\d{1,9}[.)]) {1,4})\[[ xX]\]/gm, '$1')
     .replace(/^[ \t]{0,3}\d{1,9}[.)] /gm, ' ');
 
 /** Words that were in the source and are nowhere in the result. */

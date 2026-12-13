@@ -50,9 +50,17 @@ export function addBundled(listed: ShippedPackage[], bundled: unknown): ShippedP
   const shipped = listed.filter(
     ({ name }) => !COMMAND_LINE_ONLY.has(name) || inBundle.has(name),
   );
-  const known = new Set(shipped.map(({ name }) => name));
+  // Another version of a listed library may carry another licence.
+  const known = new Set(
+    shipped.flatMap(({ name, versions, licence }) =>
+      versions.map((version) => `${name}@${version} ${licence}`),
+    ),
+  );
   const missed = parsed
-    .filter(({ name }) => !known.has(name))
+    .filter(
+      ({ name, version, identifier = 'Unknown' }) =>
+        !known.has(`${name}@${version} ${identifier}`),
+    )
     .map(({ name, version, identifier = 'Unknown' }) => ({
       name,
       versions: [version],

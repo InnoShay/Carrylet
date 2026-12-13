@@ -8,12 +8,15 @@ export interface Restored {
   invented: string[];
 }
 
-// Chat replies often escape underscores and square brackets.
+// Chat replies often escape underscores and square brackets. A backslash before
+// the brackets is only theirs if both brackets carry one; otherwise it is real text.
 const NAME = '[A-Z](?:[A-Z0-9]|\\\\?_){0,60}';
-const OPEN = '\\\\?\\[';
-const CLOSE = '\\\\?\\]';
 const SHAPE = new RegExp(
-  `${OPEN}${OPEN}(${NAME})${CLOSE}${CLOSE}|${OPEN}(${NAME})${CLOSE}|(?<![A-Za-z0-9_])(${NAME})(?![A-Za-z0-9_])`,
+  [
+    `(?:\\\\\\[\\\\\\[|\\[\\[)(${NAME})\\\\?\\]\\\\?\\]`,
+    `(?:\\\\\\[|\\[)(${NAME})\\\\?\\]`,
+    `(?<![A-Za-z0-9_])(${NAME})(?![A-Za-z0-9_])`,
+  ].join('|'),
   'g',
 );
 const NUMBERED = /_\d{1,9}$/;

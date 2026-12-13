@@ -8,13 +8,18 @@ const isIp = (value: string) => value.split('.').every((part) => Number(part) <=
 const RULES: [type: string, pattern: RegExp, valid?: (value: string) => boolean][] = [
   [
     'EMAIL',
-    /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}(?![A-Za-z0-9-])/g,
+    /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}(?![A-Za-z0-9-])(?!:[\w.~-]{0,100}\/)/g,
   ],
   [
     'UPI',
     /(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{2,60}@(?:okaxis|okhdfcbank|okicici|oksbi|ybl|paytm|upi|ibl|axl|apl|fbl)(?![A-Za-z0-9.-])/g,
   ],
-  ['PHONE', /(?<![\w+])\+\d[\d -]{7,16}\d(?!\w)/g],
+  [
+    'PHONE',
+    /(?<![\w+])\+\d[\d -]{7,16}\d(?!\w)/g,
+    // "+2023 2024 2025" is a run of years.
+    (value) => !/^\+(?:19|20)\d\d(?:[ -](?:19|20)\d\d)+$/.test(value),
+  ],
   ['PHONE', /(?<![\w.-])[6-9]\d{4}[ -]\d{5}(?![\w.-])/g],
   [
     'CARD',
@@ -26,11 +31,15 @@ const RULES: [type: string, pattern: RegExp, valid?: (value: string) => boolean]
   ],
   [
     'AADHAAR',
-    /(?<![\w.-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\w.-])/g,
+    /(?<![\w.+-])[2-9]\d{3}[ -]?\d{4}[ -]?\d{4}(?![\w.-])/g,
     (value) => passesVerhoeff(digitsOf(value)),
   ],
   ['PAN', /(?<![A-Za-z0-9])[A-Z]{3}[ABCFGHLJPT][A-Z]\d{4}[A-Z](?![A-Za-z0-9])/g],
-  ['IP', /(?<![\w.])\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\w.])/g, isIp],
+  [
+    'IP',
+    /(?<![\w.])(?<!(?:section|version|chapter|clause|§)[ \t]{0,3})\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![\w.])/gi,
+    isIp,
+  ],
 ];
 
 export function findPersonal(text: string): Candidate[] {

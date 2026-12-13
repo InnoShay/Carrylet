@@ -7,10 +7,13 @@ export interface Joined {
 // A backslash before a line break, or two string pieces joined with a plus.
 const BREAKS = /\\\r?\n[ \t]{0,40}|["'`][ \t]{0,5}\+[ \t]{0,5}\r?\n[ \t]{0,40}["'`]/g;
 
-export function joinSplitLines(input: string): Joined {
+export const joinSplitLines = (input: string): Joined => joinAt(input, BREAKS);
+
+/** Removes every match of the pattern. */
+export function joinAt(input: string, pattern: RegExp): Joined {
   const cuts: { at: number; removed: number }[] = [];
   let removed = 0;
-  const text = input.replace(BREAKS, (match: string, offset: number) => {
+  const text = input.replace(pattern, (match: string, offset: number) => {
     removed += match.length;
     cuts.push({ at: offset - (removed - match.length), removed });
     return '';
