@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Paste replacement prototype",
+  "version": "0.0.1",
+  "description": "Throwaway test: can a paste be replaced in each chat editor?",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
