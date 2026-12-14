@@ -1,0 +1,118 @@
+import CarryletCore
+import PDFKit
+import XCTest
+
+@testable import Carrylet
+
+/// The jobs done by the bundled web code, run for real in the built app.
+@MainActor
+final class FileJobTests: XCTestCase {
+  private var folder = URL(filePath: "/")
+
+  override func setUp() async throws {
+    let url = FileManager.default.temporaryDirectory.appending(path: "jobs-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    folder = url.resolvingSymlinksInPath()
+  }
+
+  private func file(_ name: String, _ text: String) throws -> PickedFile {
+    let url = folder.appending(path: name)
+    try Data(text.utf8).write(to: url)
+    return PickedFile(url)
+  }
+
+  private func run(_ id: String, _ files: [PickedFile], password: String = "") async throws -> JobOutput {
+    let web = try XCTUnwrap(Bundle.main.url(forResource: "dist", withExtension: nil))
+    let action = try XCTUnwrap(FileAction.all.first { $0.id == id })
+    let result = try await WebRunner(content: WebContent(root: web)).run(
+      JobRequest(action: action, files: files, password: password)
+    ) { _ in }
+    return result.output
+  }
+
+  private func text(_ output: JobOutput) throws -> String {
+    try String(contentsOf: XCTUnwrap(output.files.first, "\(output.notes)"), encoding: .utf8)
+  }
+
+  func testDataAndDocuments() async throws {
+    let table = try file("list.csv", "name,code\nAsha,007\n")
+    let converted = try await run("csv-json", [table])
+    let json = try text(converted)
+    XCTAssertTrue(json.contains("007"), json)
+
+    let notes = try file("notes.md", "# Title\n\nSome *words*.")
+    let word = try await run("md-docx", [notes])
+    let back = try await run("docx-markdown", word.files.map { PickedFile($0) })
+    let markdown = try text(back)
+    XCTAssertTrue(markdown.contains("# Title"))
+    let html = try await run("md-html", [notes])
+    XCTAssertTrue(try text(html).contains("<h1>Title</h1>"))
+  }
+
+  func testMarkdownPrintsToSeveralPages() async throws {
+    let long = try file("long.md", (1...200).map { "Line number \($0)." }.joined(separator: "\n\n"))
+    let done = try await run("md-pdf", [long])
+    let document = try XCTUnwrap(PDFDocument(url: try XCTUnwrap(done.files.first, "\(done.notes)")))
+    XCTAssertGreaterThan(document.pageCount, 1)
+    XCTAssertTrue(document.string?.contains("Line number 200.") == true)
+  }
+
+  func testLockedZipAndPdfNeedThePassword() async throws {
+    let password = ["correct", "horse", "battery"].joined(separator: " ")
+    let bytes = String(repeating: "private words\n", count: 400_000)
+    let secret = try file("secret.txt", bytes)
+    let locked = try await run("lock-zip", [secret], password: password)
+    let zip = PickedFile(try XCTUnwrap(locked.files.first, "\(locked.notes)"))
+    XCTAssertTrue(zip.locked)
+    do {
+      _ = try await run("unlock-zip", [zip], password: "wrong password")
+      XCTFail("opened with the wrong password")
+    } catch let failure as FileFailure {
+      XCTAssertEqual(failure.description, "That password is not right.")
+    }
+    try FileManager.default.removeItem(at: secret.url)
+    let opened = try await run("unlock-zip", [zip], password: password)
+    let again = try text(opened)
+    XCTAssertEqual(again, bytes)
+
+    let page = try await run("md-pdf", [try file("page.md", "Hello")])
+    let pdf = try await run("lock-pdf", page.files.map { PickedFile($0) }, password: password)
+    let lockedPdf = PickedFile(try XCTUnwrap(pdf.files.first, "\(pdf.notes)"))
+    XCTAssertTrue(lockedPdf.locked)
+    let unlocked = try await run("unlock-pdf", [lockedPdf], password: password)
+    XCTAssertTrue(
+      PDFDocument(url: try XCTUnwrap(unlocked.files.first, "\(unlocked.notes)"))?.string?.contains("Hello") == true)
+  }
+
+  func testPicturesAndSound() async throws {
+    let picture = folder.appending(path: "dot.png")
+    let context = try XCTUnwrap(
+      CGContext(
+        data: nil, width: 40, height: 40, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+    context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
+    let image = try XCTUnwrap(context.makeImage())
+    try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+      .write(to: picture)
+    for id in ["to-webp", "to-avif"] {
+      let done = try await run(id, [PickedFile(picture)])
+      XCTAssertEqual(done.files.first?.pathExtension, String(id.dropFirst(3)), "\(done.notes)")
+    }
+
+    // One second of a tone, as a WAV file.
+    var wav = Data("RIFF".utf8)
+    func add<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { wav.append(contentsOf: $0) } }
+    add(UInt32(36 + 88_200))
+    wav.append(Data("WAVEfmt ".utf8))
+    add(UInt32(16)); add(UInt16(1)); add(UInt16(1)); add(UInt32(44_100)); add(UInt32(88_200))
+    add(UInt16(2)); add(UInt16(16))
+    wav.append(Data("data".utf8))
+    add(UInt32(88_200))
+    for i in 0..<44_100 { add(Int16(sin(Double(i) * 0.06) * 8000)) }
+    let tone = folder.appending(path: "tone.wav")
+    try wav.write(to: tone)
+    let mp3 = try await run("to-mp3", [PickedFile(tone)])
+    XCTAssertEqual(mp3.files.first?.pathExtension, "mp3", "\(mp3.notes)")
+  }
+}

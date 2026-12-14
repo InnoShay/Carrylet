@@ -48,16 +48,27 @@ final class WebHost: NSObject {
   }
 }
 
-private final class SchemeHandler: NSObject, WKURLSchemeHandler {
+final class SchemeHandler: NSObject, WKURLSchemeHandler {
   let content: WebContent
+  /// Files handed to one job, served beside the bundled screens and nothing else.
+  private let inputs: [URL]
 
-  init(content: WebContent) {
+  init(content: WebContent, inputs: [URL] = []) {
     self.content = content
+    self.inputs = inputs
+  }
+
+  private func file(for address: URL) -> URL? {
+    let parts = address.path.split(separator: "/")
+    if address.host() == WebContent.host, parts.count == 2, parts.first == "job-input" {
+      return parts.last.flatMap { Int($0) }.flatMap { inputs.indices.contains($0) ? inputs[$0] : nil }
+    }
+    return content.file(for: address)
   }
 
   func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-    guard let address = task.request.url, let file = content.file(for: address),
-      let body = try? Data(contentsOf: file),
+    guard let address = task.request.url, let file = file(for: address),
+      let body = try? Data(contentsOf: file, options: .mappedIfSafe),
       let response = HTTPURLResponse(
         url: address, statusCode: 200, httpVersion: "HTTP/1.1",
         headerFields: [
