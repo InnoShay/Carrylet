@@ -11,6 +11,8 @@ import { FileProblem } from './errors.ts';
 export type DataFormat = 'csv' | 'json' | 'yaml' | 'markdown';
 
 const MAX_NODES = 2_000_000;
+/** Each alias repeats what it points at, so a few can multiply into millions. */
+const MAX_ALIASES = 1000;
 const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
 
 /** Reads YAML into the same exact tree that JSON gives. */
@@ -18,9 +20,14 @@ function fromYaml(text: string): JsonNode {
   const document = parseDocument(text, { intAsBigInt: true });
   if (document.errors.length > 0) throw new FileProblem('This YAML has a mistake in it.');
   let count = 0;
+  let aliases = 0;
   const walk = (node: unknown, depth: number): JsonNode => {
     // Aliases can make a small file unfold into an enormous one.
-    if (++count > MAX_NODES || depth > 500) {
+    if (
+      ++count > MAX_NODES ||
+      depth > 500 ||
+      (isAlias(node) && ++aliases > MAX_ALIASES)
+    ) {
       throw new FileProblem('This YAML unfolds into too much to convert.');
     }
     if (isAlias(node)) return walk(node.resolve(document), depth + 1);
