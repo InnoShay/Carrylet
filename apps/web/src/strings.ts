@@ -11,6 +11,10 @@ export const strings = {
   search: 'Search tools and actions',
   away: 'Still on your device',
   dismiss: 'Close message',
+  about: 'About Carrylet',
+  source: 'Source code',
+  report: 'Report a problem',
+  howTo: 'How to',
 
   input: 'Your text',
   result: 'Result',
@@ -337,3 +341,30 @@ export const cardStrings = {
 
 export const cardExample =
   '## Why the list stays empty\n\nThe request runs before you are signed in. Wait for the session first.\n\n```js\nconst session = await getSession();\nif (!session) return; // nothing to load yet\nconst items = await load(session.id);\n```\n\n- Check the session\n- Then load the list';
+
+export const settingsStrings = {
+  destination: 'Clean Copy starts with',
+  maskWords: 'Words Safe Paste always hides, separated by commas',
+  trusted: (n: number) => (n === 1 ? '1 value is trusted.' : `${n} values are trusted.`),
+  forgetTrusted: 'Forget them',
+  theme: 'Light or dark',
+  themes: { system: 'Follow device', light: 'Light', dark: 'Dark' },
+  cursor: 'Custom cursor',
+  counts: 'Count tool use anonymously',
+  countsNote: 'Only totals: which tool and how often. Never your content.',
+  export: 'Export settings',
+  import: 'Import settings',
+  clear: 'Clear everything',
+  confirmClear: 'Press again to clear everything',
+  cleared: 'Cleared.',
+  imported: 'Settings imported.',
+  badFile: 'That is not a Carrylet settings file.',
+} as const;
+
+export const appStrings = {
+  install: 'Carrylet can be installed for quick access.',
+  installAction: 'Install',
+  update: 'A new version is ready.',
+  offlineReady: 'Ready to use without a connection.',
+  settings: 'Settings',
+} as const;

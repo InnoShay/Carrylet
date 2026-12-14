@@ -8,10 +8,16 @@ import {
   Toast,
   type ToastMessage,
 } from '@carrylet/ui';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { TOOL_ROUTES } from './routes.ts';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { onAction, setCountedTool } from './counting.ts';
+import { receive } from './incoming.ts';
+import { onUpdateReady } from './offline.ts';
+import { HowToSteps } from './pages/Content.tsx';
+import { Footer } from './pages/Frame.tsx';
+import { reportAddress } from './report.ts';
+import { HOW_TOS, INFO_ROUTES, TOOL_ROUTES } from './routes.ts';
 import { local, read, write } from './storage.ts';
-import { strings } from './strings.ts';
+import { appStrings, strings } from './strings.ts';
 import { switchTheme } from './theme.ts';
 import { ToolBoundary } from './tools/ToolBoundary.tsx';
 import type { ToolName, ToolProps } from './tools/tool.ts';
@@ -58,12 +64,31 @@ const ITEMS: (DockItem & { id: ToolName })[] = [
   item('chat-card', 'Chat Card', 'card'),
 ];
 
+const COUNTED = {
+  'clean-copy': 'cleanCopy',
+  'safe-paste': 'safePaste',
+  'what-changed': 'whatChanged',
+  'fix-json': 'fixJson',
+  'table-mover': 'tableMove',
+  'log-trim': 'logTrim',
+  'chat-card': 'chatCard',
+} as const satisfies Record<ToolName, string>;
+
+interface InstallPrompt extends Event {
+  prompt(): Promise<unknown>;
+}
+
+const howToAt = (path: string) =>
+  HOW_TOS.find((each) => each.path === path.replace(/\/$/, ''));
+
 const LAST_KEY = 'carrylet.tool';
 const CURSOR_KEY = 'carrylet.cursor';
 
 function toolAt(path: string): ToolName {
   const match = ITEMS.find((item) => item.href === path.replace(/\/$/, ''));
   if (match) return match.id;
+  const howTo = howToAt(path);
+  if (howTo) return howTo.tool;
   return ITEMS.find((item) => item.id === read(local, LAST_KEY))?.id ?? 'safe-paste';
 }
 
@@ -106,14 +131,19 @@ export function Workspace() {
     };
   }, [show]);
 
+  const found = howToAt(location.pathname);
+  const howTo = found?.tool === tool ? found : undefined;
+  const title = howTo?.title ?? TOOL_ROUTES[tool].title;
+  setCountedTool(COUNTED[tool]);
+
   useEffect(() => {
     const name = () => {
-      document.title = document.hidden ? strings.away : TOOL_ROUTES[tool].title;
+      document.title = document.hidden ? strings.away : title;
     };
     name();
     document.addEventListener('visibilitychange', name);
     return () => document.removeEventListener('visibilitychange', name);
-  }, [tool]);
+  }, [title]);
 
   useEffect(() => {
     // Old values are erased whichever tool is open.
@@ -129,6 +159,48 @@ export function Workspace() {
       clearInterval(timer);
       removeEventListener('dragover', ignore);
       removeEventListener('drop', ignore);
+    };
+  }, []);
+
+  const latest = useRef(tool);
+  latest.current = tool;
+  useEffect(() => {
+    receive((text) => setCarried({ to: latest.current, text, key: Date.now() }));
+  }, []);
+
+  useEffect(() => {
+    let prompt: InstallPrompt | undefined;
+    let used = 0;
+    const offered = (event: Event) => {
+      event.preventDefault();
+      prompt = event as InstallPrompt;
+    };
+    addEventListener('beforeinstallprompt', offered);
+    // Suggested once, quietly, after the second time a result was taken away.
+    const stopActions = onAction((action) => {
+      if (action !== 'copy' && action !== 'download') return;
+      used += 1;
+      if (used !== 2 || !prompt) return;
+      const ask = prompt;
+      setTimeout(
+        () =>
+          setMessage({
+            text: appStrings.install,
+            action: { label: appStrings.installAction, run: () => void ask.prompt() },
+          }),
+        4500,
+      );
+    });
+    const stopUpdates = onUpdateReady((apply) =>
+      setMessage({
+        text: appStrings.update,
+        action: { label: strings.reload, run: apply },
+      }),
+    );
+    return () => {
+      removeEventListener('beforeinstallprompt', offered);
+      stopActions();
+      stopUpdates();
     };
   }, []);
 
@@ -161,6 +233,16 @@ export function Workspace() {
         setCursor(!cursor);
       },
     },
+    ...Object.entries(INFO_ROUTES).map(([id, page]) => ({
+      id,
+      name: page.heading,
+      run: () => location.assign(page.path),
+    })),
+    {
+      id: 'report',
+      name: strings.report,
+      run: () => location.assign(reportAddress(location.pathname)),
+    },
   ];
   const current = ITEMS.find((item) => item.id === tool);
 
@@ -180,6 +262,13 @@ export function Workspace() {
           >
             <Icon name="search" />
           </button>
+          <a
+            className="icon-btn"
+            aria-label={appStrings.settings}
+            href={INFO_ROUTES.settings.path}
+          >
+            <Icon name="gear" />
+          </a>
           <button
             type="button"
             className="icon-btn"
@@ -215,6 +304,8 @@ export function Workspace() {
             </div>
           );
         })}
+        {howTo && <HowToSteps howTo={howTo} />}
+        <Footer where={location.pathname} />
       </main>
       <Toast
         message={message}

@@ -6,6 +6,7 @@ import type { Job } from '../engine/engine.worker.ts';
 import { useJob } from '../engine/useJob.ts';
 import { local, read, write } from '../storage.ts';
 import { safePasteExample, strings, safePasteStrings as words } from '../strings.ts';
+import { savedWords, splitWords, WORDS_KEY } from '../words.ts';
 import { Findings } from './Findings.tsx';
 import { InputPane, type Source } from './InputPane.tsx';
 import { MaskedText } from './MaskedText.tsx';
@@ -17,12 +18,6 @@ import type { ToolProps } from './tool.ts';
 import { loadTrusted, trust, untrust } from './trust.ts';
 import { useCopyShortcut } from './useShortcut.ts';
 import { emptied, loadVault, saveVault, touchVault } from './vault.ts';
-
-const WORDS_KEY = 'carrylet.words';
-const savedWords = () => {
-  const saved = read(local, WORDS_KEY);
-  return typeof saved === 'string' ? saved : '';
-};
 
 export function SafePaste({ active, carried, onNotice, onSend }: ToolProps) {
   const [step, setStep] = useState<'mask' | 'restore'>('mask');
@@ -59,10 +54,7 @@ export function SafePaste({ active, carried, onNotice, onSend }: ToolProps) {
     const options: SafePasteOptions = {
       tool: 'safePaste',
       personal: personal ? 'mask' : 'highlight',
-      words: myWords
-        .split(',')
-        .map((word) => word.trim())
-        .filter(Boolean),
+      words: splitWords(myWords),
       include,
       exclude,
       trusted,

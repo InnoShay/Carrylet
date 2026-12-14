@@ -1,3 +1,4 @@
+import { count } from './counting.ts';
 export async function copy(text: string, html?: string): Promise<boolean> {
   try {
     if (html !== undefined && 'ClipboardItem' in window) {
@@ -10,6 +11,7 @@ export async function copy(text: string, html?: string): Promise<boolean> {
     } else {
       await navigator.clipboard.writeText(text);
     }
+    count('copy');
     return true;
   } catch {
     return false;
@@ -46,5 +48,6 @@ export function download(name: string, text: string, type: string): void {
   link.href = address;
   link.download = name;
   link.click();
+  count('download');
   setTimeout(() => URL.revokeObjectURL(address), 1000);
 }

@@ -1,33 +1,48 @@
-import { Logo } from '@carrylet/ui';
 import { lazy, Suspense } from 'react';
-import { TOOL_ROUTES } from './routes.ts';
-import { strings } from './strings.ts';
+import { Changelog, Home, Privacy } from './pages/Content.tsx';
+import { Frame } from './pages/Frame.tsx';
+import { HOME, INFO_ROUTES, type InfoName } from './routes.ts';
 
 const Workspace = lazy(async () => ({
   default: (await import('./Workspace.tsx')).Workspace,
 }));
+const Settings = lazy(async () => ({
+  default: (await import('./pages/Settings.tsx')).Settings,
+}));
+
+const BODIES: Record<InfoName, () => React.ReactNode> = {
+  settings: () => (
+    <Suspense fallback={null}>
+      <Settings />
+    </Suspense>
+  ),
+  privacy: () => <Privacy />,
+  changelog: () => <Changelog />,
+};
 
 export function App() {
-  if (location.pathname !== '/' && location.pathname !== '/index.html') {
+  const path = location.pathname.replace(/(\/index\.html|\/)$/, '') || '/';
+  if (path === '/') {
     return (
-      <Suspense fallback={null}>
-        <Workspace />
-      </Suspense>
+      <Frame path={path} heading={HOME.heading} line={HOME.description}>
+        <Home />
+      </Frame>
+    );
+  }
+  const info = (Object.keys(INFO_ROUTES) as InfoName[]).find(
+    (name) => INFO_ROUTES[name].path === path,
+  );
+  if (info) {
+    const page = INFO_ROUTES[info];
+    return (
+      <Frame path={path} heading={page.heading} line={page.description}>
+        {BODIES[info]()}
+      </Frame>
     );
   }
   return (
-    <main className="work">
-      <p className="brand">
-        <Logo />
-      </p>
-      <h1>{strings.name}</h1>
-      <p>{strings.line}</p>
-      <p>{strings.status}</p>
-      <p>
-        <a className="btn btn-primary" href={TOOL_ROUTES.app.path}>
-          {strings.open}
-        </a>
-      </p>
-    </main>
+    <Suspense fallback={null}>
+      <Workspace />
+    </Suspense>
   );
 }

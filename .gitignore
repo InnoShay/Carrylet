@@ -18,3 +18,4 @@ DerivedData/
 *.pem
 .DS_Store
 samples/private/
+dist-ssr/

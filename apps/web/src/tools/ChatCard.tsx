@@ -3,9 +3,11 @@ import { pack } from '@carrylet/engine/card-layout';
 import { SegmentedControl, Toggle } from '@carrylet/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { copy } from '../clipboard.ts';
+import { count } from '../counting.ts';
 import type { Job } from '../engine/engine.worker.ts';
 import { useJob } from '../engine/useJob.ts';
 import { cardExample, strings, cardStrings as words } from '../strings.ts';
+import { savedWords, splitWords } from '../words.ts';
 import { pictureOf, save } from './card/image.ts';
 import {
   GAP,
@@ -60,6 +62,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
       ...(html && { html }),
       question,
       hide,
+      words: splitWords(savedWords()),
       charsPerLine: room.charsPerLine,
     };
   }, [text, html, question, hide, room.charsPerLine]);
@@ -167,6 +170,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
     if (!image) return;
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
+      count('copy');
       onNotice(strings.copied);
     } catch {
       onNotice(words.noCopy);
@@ -176,9 +180,11 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
 
   const download = async () => {
     const images = await draw(all);
-    images?.forEach((image, i) => {
+    if (!images) return;
+    images.forEach((image, i) => {
       save(image, fileName(i));
     });
+    count('download');
   };
   const share = async () => {
     const images = await draw(all);

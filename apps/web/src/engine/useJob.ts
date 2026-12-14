@@ -1,4 +1,6 @@
+import type { CountedTool } from '@carrylet/engine/counting';
 import { useEffect, useRef, useState } from 'react';
+import { count } from '../counting.ts';
 import type { Job, Outcome } from './engine.worker.ts';
 
 export interface JobState<T> {
@@ -17,6 +19,18 @@ export interface JobState<T> {
   cancel: () => void;
 }
 
+// Looking for which tool fits is not a use of one.
+const COUNTED: Partial<Record<Job['kind'], CountedTool>> = {
+  clean: 'cleanCopy',
+  mask: 'safePaste',
+  restore: 'safePaste',
+  changed: 'whatChanged',
+  json: 'fixJson',
+  table: 'tableMove',
+  logs: 'logTrim',
+  card: 'chatCard',
+};
+
 const TYPING_PAUSE = 120;
 const SHOW_PROGRESS = 300;
 const OFFER_CANCEL = 2000;
@@ -27,6 +41,8 @@ export function useJob<K extends Job['kind']>(
 ): JobState<Outcome<K>> {
   const worker = useRef<Worker | null>(null);
   const busy = useRef(false);
+  // One run is counted for each new text, not one for each keystroke.
+  const counted = useRef(false);
   const [settled, setSettled] = useState<{ job: Job; data: Outcome<K> }>();
   const [waited, setWaited] = useState(0);
   const [failed, setFailed] = useState<Job>();
@@ -45,6 +61,7 @@ export function useJob<K extends Job['kind']>(
     // A reply still on its way belongs to older input.
     if (worker.current) worker.current.onmessage = null;
     if (!job) {
+      counted.current = false;
       if (busy.current) stop.current();
       setSettled(undefined);
       return;
@@ -61,12 +78,18 @@ export function useJob<K extends Job['kind']>(
           busy.current = false;
           for (const timer of timers) clearTimeout(timer);
           setSettled({ job, data: event.data });
+          const tool = COUNTED[job.kind];
+          if (tool && !counted.current) {
+            counted.current = true;
+            count('error' in Object(event.data) ? 'error' : 'run', tool);
+          }
           setWaited(0);
         };
         worker.current.onerror = () => {
           stop.current();
           setSettled(undefined);
           setFailed(job);
+          count('error', COUNTED[job.kind]);
         };
         worker.current.postMessage(job);
       }, TYPING_PAUSE),

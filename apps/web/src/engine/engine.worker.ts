@@ -33,6 +33,8 @@ export type Job =
       question: string;
       /** Replace keys and personal details with stand-ins before drawing. */
       hide: boolean;
+      /** The person's own words, hidden along with the rest. */
+      words: string[];
       charsPerLine: number;
     };
 
@@ -80,7 +82,8 @@ function card(job: Extract<Job, { kind: 'card' }>) {
   let { text, question, html } = job;
   if (job.hide) {
     const empty = { entries: [], counters: {} };
-    const both = mask({ text: `${question}\u0000${text}` }, empty);
+    const options = { tool: 'safePaste', words: job.words } as const;
+    const both = mask({ text: `${question}\u0000${text}`, options }, empty);
     if ('error' in both) return both;
     [question = '', text = ''] = both.result.text.split('\u0000');
     // Formatting cannot be masked in place, so the plain words are used.
