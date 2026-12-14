@@ -4,8 +4,9 @@ import { gzipSync } from 'node:zlib';
 import { problemWith, scriptsOf } from './budget.ts';
 
 const root = 'apps/web/dist';
-const pages = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((file) =>
-  file.endsWith('.html'),
+// native-jobs.html is loaded from disk by the Mac app, never by a visitor.
+const pages = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
+  (file) => file.endsWith('.html') && file !== 'native-jobs.html',
 );
 if (pages.length === 0) throw new Error(`No pages in ${root}. Build first.`);
 

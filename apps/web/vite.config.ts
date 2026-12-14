@@ -18,6 +18,8 @@ const SCREENS: Record<string, string[]> = {
   'file-tools': ['Workspace', 'FileTools'],
   settings: ['Settings'],
   privacy: [],
+  download: [],
+  extension: [],
   changelog: [],
 };
 

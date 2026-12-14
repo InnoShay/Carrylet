@@ -4,6 +4,8 @@ import { expect, test } from '@playwright/test';
 import { isProblem } from './problems.ts';
 
 const PAGES = [
+  '/download',
+  '/extension',
   '/privacy',
   '/changelog',
   '/settings',

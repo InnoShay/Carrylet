@@ -2,6 +2,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Changelog, Home, HowToSteps, Privacy } from './pages/Content.tsx';
 import { Frame } from './pages/Frame.tsx';
+import { Download, Extension } from './pages/Get.tsx';
 import { HOME, HOW_TOS, INFO_ROUTES, type Route, TOOL_ROUTES } from './routes.ts';
 
 export interface Page {
@@ -27,7 +28,13 @@ const page = (route: Route, children?: React.ReactNode, image?: string): Page =>
   };
 };
 
-const INFO = { settings: undefined, privacy: <Privacy />, changelog: <Changelog /> };
+const INFO = {
+  download: <Download />,
+  extension: <Extension />,
+  settings: undefined,
+  privacy: <Privacy />,
+  changelog: <Changelog />,
+};
 
 export const pages: Page[] = [
   page(HOME, <Home />),

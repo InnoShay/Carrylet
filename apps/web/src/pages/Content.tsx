@@ -59,6 +59,12 @@ export function Privacy() {
         not uploaded. A password you type is used once, is not saved and cannot be
         recovered.
       </p>
+      <h2>The Mac app</h2>
+      <p>
+        It reads the clipboard only when you ask, keeps your settings and shelf list on
+        your Mac, and uses the network only for updates, add-ons you choose and the same
+        anonymous counts, which setup and Settings can turn off.
+      </p>
       <h2>The browser extension</h2>
       <p>
         It reads what you paste into ChatGPT, Claude, Gemini and any site you add, to look

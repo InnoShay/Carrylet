@@ -1348,3 +1348,7 @@ kbd {
     flex-basis: 100%;
   }
 }
+/* A long check value wraps rather than widening the page. */
+.hash {
+  overflow-wrap: anywhere;
+}

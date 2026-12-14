@@ -79,6 +79,8 @@ export const TOOL_ROUTES: Record<ToolName | 'app', Route> = {
 };
 
 export const INFO_ROUTES = {
+  download: route('/download', 'Get the Mac app', 'Carrylet at the top of your screen.'),
+  extension: route('/extension', 'Browser extension', 'Check pastes into AI chats.'),
   settings: route(
     '/settings',
     'Settings',
