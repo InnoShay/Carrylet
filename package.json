@@ -17,7 +17,10 @@
     "e2e": "playwright test && playwright test -c apps/extension/playwright.config.ts",
     "licences": "node scripts/licences/write-report.ts",
     "verify": "pnpm check && pnpm test && pnpm build && pnpm run size && pnpm e2e && pnpm run licences",
-    "rules": "node scripts/convert-rules/write-rules.ts && biome format --write packages/engine/src/secrets/rules.generated.ts"
+    "rules": "node scripts/convert-rules/write-rules.ts && biome format --write packages/engine/src/secrets/rules.generated.ts",
+    "mac:gen": "cd apps/mac && xcodegen generate --quiet",
+    "mac:test": "pnpm --filter @carrylet/web run build && pnpm mac:gen && swift test --package-path apps/mac/Core && xcodebuild -project apps/mac/Carrylet.xcodeproj -scheme Carrylet -derivedDataPath apps/mac/build/DerivedData test -quiet",
+    "mac:build": "pnpm --filter @carrylet/web run build && pnpm mac:gen && xcodebuild -project apps/mac/Carrylet.xcodeproj -scheme Carrylet -configuration Release -derivedDataPath apps/mac/build/DerivedData ONLY_ACTIVE_ARCH=NO build -quiet"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

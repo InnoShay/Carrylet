@@ -1,7 +1,10 @@
 import { count } from './counting.ts';
+import { inMacApp, macRead, macWrite, macWriteImage } from './native.ts';
 export async function copy(text: string, html?: string): Promise<boolean> {
   try {
-    if (html !== undefined && 'ClipboardItem' in window) {
+    if (inMacApp()) {
+      if (!(await macWrite(text, html))) return false;
+    } else if (html !== undefined && 'ClipboardItem' in window) {
       await navigator.clipboard.write([
         new ClipboardItem({
           'text/plain': new Blob([text], { type: 'text/plain' }),
@@ -23,6 +26,7 @@ export async function pasteFromClipboard(): Promise<{
   html?: string;
 } | null> {
   try {
+    if (inMacApp()) return await macRead();
     if (!navigator.clipboard.read) return { text: await navigator.clipboard.readText() };
     const [item] = await navigator.clipboard.read();
     if (!item) return null;
@@ -33,6 +37,15 @@ export async function pasteFromClipboard(): Promise<{
     return html === undefined ? { text } : { text, html };
   } catch {
     return null;
+  }
+}
+
+/** Puts a picture on the clipboard. It throws if that is not allowed. */
+export async function copyImage(image: Blob): Promise<void> {
+  if (!inMacApp()) {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
+  } else if (!(await macWriteImage(image))) {
+    throw new Error('The picture was not copied.');
   }
 }
 

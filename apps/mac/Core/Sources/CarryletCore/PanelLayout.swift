@@ -1,0 +1,59 @@
+import CoreGraphics
+
+/// The facts about a screen that decide where the panel goes.
+public struct ScreenShape: Equatable, Sendable {
+  public var frame: CGRect
+  /// Height taken by the camera housing, zero where there is none.
+  public var safeTop: CGFloat
+  /// Widths of the menu bar areas either side of the housing.
+  public var leftOfNotch: CGFloat
+  public var rightOfNotch: CGFloat
+
+  public init(frame: CGRect, safeTop: CGFloat = 0, leftOfNotch: CGFloat = 0, rightOfNotch: CGFloat = 0)
+  {
+    self.frame = frame
+    self.safeTop = safeTop
+    self.leftOfNotch = leftOfNotch
+    self.rightOfNotch = rightOfNotch
+  }
+
+  public var hasNotch: Bool { safeTop > 0 && leftOfNotch > 0 && rightOfNotch > 0 }
+}
+
+public enum PanelState: Equatable, Sendable {
+  case closed, open, drag
+}
+
+public enum PanelLayout {
+  public static let open = CGSize(width: 640, height: 184)
+  public static let drag = CGSize(width: 600, height: 172)
+  /// Shallow where there is no notch, so the menu bar under it stays usable.
+  public static let pill = CGSize(width: 120, height: 6)
+
+  public static func size(_ state: PanelState, on screen: ScreenShape) -> CGSize {
+    let notch = CGSize(
+      width: screen.frame.width - screen.leftOfNotch - screen.rightOfNotch, height: screen.safeTop)
+    switch state {
+    case .closed:
+      return screen.hasNotch ? notch : pill
+    case .open:
+      return CGSize(width: open.width, height: open.height + screen.safeTop)
+    case .drag:
+      return CGSize(width: drag.width, height: drag.height + screen.safeTop)
+    }
+  }
+
+  /// Centred, hanging from the top edge. Screen coordinates start at the bottom.
+  public static func frame(_ state: PanelState, on screen: ScreenShape) -> CGRect {
+    let size = size(state, on: screen)
+    return CGRect(
+      x: (screen.frame.midX - size.width / 2).rounded(), y: screen.frame.maxY - size.height,
+      width: size.width, height: size.height)
+  }
+
+  /// Which of a row of equal tiles is under the pointer.
+  public static func tile(at x: CGFloat, width: CGFloat, count: Int) -> Int? {
+    guard count > 0, width > 0, x >= 0, x < width else { return nil }
+    return Int(x / (width / CGFloat(count)))
+  }
+}
