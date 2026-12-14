@@ -77,5 +77,9 @@ export function renderReport(packages: ShippedPackage[]): string {
     ({ name, versions, licence, homepage }) =>
       `| ${name} | ${versions.join(', ')} | ${licence} | ${homepage} |`,
   );
-  return `${intro}| Package | Version | Licence | Source |\n|---|---|---|---|\n${rows.join('\n')}\n`;
+  // A library inside a library is not in the package list, so it is named here.
+  const inside = packages.some(({ name }) => name === '@mediabunny/mp3-encoder')
+    ? '\n`@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),\nshipped as a separate file that loads only when an MP3 is made.\n'
+    : '';
+  return `${intro}| Package | Version | Licence | Source |\n|---|---|---|---|\n${rows.join('\n')}\n${inside}`;
 }

@@ -53,6 +53,12 @@ export function Privacy() {
         "Clear everything" in <a href="/settings">Settings</a> removes your settings and
         saved values.
       </p>
+      <h2>File Tools</h2>
+      <p>
+        Files you choose are converted, shrunk, joined or locked in this browser and are
+        not uploaded. A password you type is used once, is not saved and cannot be
+        recovered.
+      </p>
       <h2>The browser extension</h2>
       <p>
         It reads what you paste into ChatGPT, Claude, Gemini and any site you add, to look
@@ -88,6 +94,11 @@ export function Changelog() {
         <li>
           Seven tools for text: clean, mask, compare, repair, tables, logs and picture
           cards.
+        </li>
+        <li>
+          File Tools: convert, shrink, join and lock files without uploading them. MP3
+          files are made with the LAME encoder (LGPL) and HEIC photos opened with heic-to
+          (LGPL); both load only when used.
         </li>
         <li>Works without a connection once visited, and can be installed.</li>
         <li>

@@ -6,7 +6,8 @@ export type ToolName =
   | 'table-mover'
   | 'log-trim'
   | 'chat-card'
-  | 'screenshot-shelf';
+  | 'screenshot-shelf'
+  | 'file-tools';
 
 import { HOW_TOS } from './pages/text.ts';
 
@@ -69,6 +70,11 @@ export const TOOL_ROUTES: Record<ToolName | 'app', Route> = {
     '/screenshot-shelf',
     'Screenshot Shelf',
     'Collect screenshots and send them as one.',
+  ),
+  'file-tools': route(
+    '/file-tools',
+    'File Tools',
+    'Convert, shrink, join and lock files without uploading them.',
   ),
 };
 

@@ -172,6 +172,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.11
         version: 2.6.11
+      '@cantoo/pdf-lib':
+        specifier: 2.11.1
+        version: 2.11.1(html-entities@2.6.0)
       '@electric-sql/pglite':
         specifier: 0.6.3
         version: 0.6.3
@@ -223,10 +226,10 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: 6.3.1
-        version: 6.3.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))
+        version: 6.3.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))
       vite:
         specifier: 8.4.2
-        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)
 
   apps/web:
     dependencies:
@@ -236,15 +239,39 @@ importers:
       '@carrylet/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@carrylet/files':
+        specifier: workspace:*
+        version: link:../../packages/files
       '@carrylet/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@jsquash/avif':
+        specifier: 2.1.1
+        version: 2.1.1
+      '@jsquash/webp':
+        specifier: 1.5.0
+        version: 1.5.0
+      '@mediabunny/mp3-encoder':
+        specifier: 1.66.3
+        version: 1.66.3(mediabunny@1.66.3)
+      '@neslinesli93/qpdf-wasm':
+        specifier: 0.3.1
+        version: 0.3.1
       '@zip.js/zip.js':
         specifier: 2.25.1
         version: 2.25.1
+      heic-to:
+        specifier: 1.6.7
+        version: 1.6.7
       html-to-image:
         specifier: 1.11.13
         version: 1.11.13
+      mediabunny:
+        specifier: 1.66.3
+        version: 1.66.3
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -263,10 +290,10 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: 6.3.1
-        version: 6.3.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))
+        version: 6.3.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))
       vite:
         specifier: 8.4.2
-        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+        version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)
 
   apps/worker:
     dependencies:
@@ -285,7 +312,7 @@ importers:
         version: 5.20261210.1
       wrangler:
         specifier: 4.173.1
-        version: 4.173.1(@types/node@24.19.5)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)))
+        version: 4.173.1(@types/node@24.19.5)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)))
 
   packages/engine:
     dependencies:
@@ -317,15 +344,6 @@ importers:
       '@carrylet/engine':
         specifier: workspace:*
         version: link:../engine
-      '@jsquash/avif':
-        specifier: 2.1.1
-        version: 2.1.1
-      '@jsquash/webp':
-        specifier: 1.5.0
-        version: 1.5.0
-      '@mediabunny/mp3-encoder':
-        specifier: 1.66.3
-        version: 1.66.3(mediabunny@1.66.3)
       '@neslinesli93/qpdf-wasm':
         specifier: 0.3.1
         version: 0.3.1
@@ -335,18 +353,9 @@ importers:
       docx:
         specifier: 9.16.1
         version: 9.16.1
-      heic-to:
-        specifier: 1.6.7
-        version: 1.6.7
       mammoth:
         specifier: 1.13.0
         version: 1.13.0
-      mediabunny:
-        specifier: 1.66.3
-        version: 1.66.3
-      pdfjs-dist:
-        specifier: 6.5.438
-        version: 6.5.438
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -2112,14 +2121,14 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261210.1': {}
 
-  '@cloudflare/workers-utils@0.64.0(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)))':
+  '@cloudflare/workers-utils@0.64.0(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 8.13.1
     optionalDependencies:
-      vitest: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))
+      vitest: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -2592,10 +2601,10 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitejs/plugin-react@6.3.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))':
+  '@vitejs/plugin-react@6.3.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
+      vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)
 
   '@vitest/mocker@5.1.2(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))':
     dependencies:
@@ -2605,15 +2614,6 @@ snapshots:
       magic-string: 1.4.5
     optionalDependencies:
       vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)
-
-  '@vitest/mocker@5.1.2(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.2
-      estree-walker: 3.0.3
-      magic-string: 1.4.5
-    optionalDependencies:
-      vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
 
   '@vitest/spy@5.1.2': {}
 
@@ -3197,19 +3197,6 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2):
-    dependencies:
-      lightningcss: 1.33.0
-      picomatch: 4.0.7
-      postcss: 8.5.35
-      rolldown: 1.4.0
-      tinyglobby: 0.2.17
-    optionalDependencies:
-      '@types/node': 24.19.5
-      esbuild: 0.28.2
-      fsevents: 2.3.3
-      napi-windows-process-start-time: 0.1.0
-
   vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
@@ -3245,27 +3232,6 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.5.1
-      tinyglobby: 0.2.17
-      vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 24.19.5
-    transitivePeerDependencies:
-      - msw
-
   wasm-feature-detect@1.10.1: {}
 
   web-streams-polyfill@4.0.0-beta.3: {}
@@ -3287,12 +3253,12 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261208.1
       '@cloudflare/workerd-windows-64': 1.20261208.1
 
-  wrangler@4.173.1(@types/node@24.19.5)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2))):
+  wrangler@4.173.1(@types/node@24.19.5)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261208.1)
       '@cloudflare/workers-types': 5.20261208.1
-      '@cloudflare/workers-utils': 0.64.0(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)))
+      '@cloudflare/workers-utils': 0.64.0(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(yaml@2.9.1)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0

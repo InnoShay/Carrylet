@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { convertData } from '../src/data.ts';
 import { markdownToHtml, readDocx, writeBlocks } from '../src/documents.ts';
 import { markdownToDocx } from '../src/docx-write.ts';
-import { kindOf } from '../src/kinds.ts';
+import { jpegTurn, kindOf } from '../src/kinds.ts';
 import { mergeCsv, mergeJson, mergeMarkdown, mergeText } from '../src/merge.ts';
 import { outputName, unique } from '../src/names.ts';
 import { passwordProblem, strengthOf } from '../src/password.ts';
@@ -36,6 +36,15 @@ describe('what a file is', () => {
     expect(kindOf('notes.md', bytes('# Hi'))).toBe('markdown');
     expect(kindOf('server.out', bytes('plain words'))).toBe('text');
     expect(kindOf('thing.bin', new Uint8Array([1, 0, 2]))).toBe('other');
+  });
+
+  it('reads which way a photo should be turned', () => {
+    const exif = bytes(
+      '\xff\xd8\xff\xe1\x00\x22Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00',
+    );
+    expect(jpegTurn(exif)).toBe(6);
+    expect(jpegTurn(bytes('\xff\xd8\xff\xe0\x00\x04ab'))).toBe(1);
+    expect(jpegTurn(new Uint8Array(0))).toBe(1);
   });
 
   it('names results without overwriting anything', () => {

@@ -86,3 +86,43 @@ export function kindOf(name: string, head: Uint8Array): Kind {
 
 export const isPicture = (kind: Kind): boolean =>
   ['png', 'jpg', 'gif', 'webp', 'avif', 'heic', 'bmp', 'tiff', 'svg'].includes(kind);
+
+/** An encrypted PDF names its encryption in the open. */
+export const isLockedPdf = (bytes: Uint8Array): boolean =>
+  new TextDecoder('latin1').decode(bytes).includes('/Encrypt');
+
+/** The first entry of a zip says in its header whether it is encrypted. */
+export const isLockedZip = (head: Uint8Array): boolean =>
+  head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && ((head[6] ?? 0) & 1) === 1;
+
+/** How a camera says a JPG should be turned. 1 means as it is stored. */
+export function jpegTurn(bytes: Uint8Array): number {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 2;
+  while (at + 4 <= view.byteLength && view.getUint8(at) === 0xff) {
+    const marker = view.getUint8(at + 1);
+    const length = view.getUint16(at + 2);
+    if (
+      marker === 0xe1 &&
+      at + 18 <= view.byteLength &&
+      view.getUint32(at + 4) === 0x45786966
+    ) {
+      const start = at + 10;
+      const little = view.getUint16(start) === 0x4949;
+      const table = start + view.getUint32(start + 4, little);
+      if (table + 2 > view.byteLength) return 1;
+      const count = view.getUint16(table, little);
+      for (let i = 0; i < count; i++) {
+        const entry = table + 2 + i * 12;
+        if (entry + 10 > view.byteLength) return 1;
+        if (view.getUint16(entry, little) === 0x0112)
+          return view.getUint16(entry + 8, little);
+      }
+      return 1;
+    }
+    // The picture itself starts here, so there is nothing more to read.
+    if (marker === 0xda || length < 2) return 1;
+    at += 2 + length;
+  }
+  return 1;
+}

@@ -4,6 +4,8 @@ import { FileProblem } from './errors.ts';
 export interface Picture {
   bytes: Uint8Array;
   type: 'png' | 'jpg';
+  /** The page's size in points, when it is not the picture's own. */
+  size?: [number, number];
 }
 
 /** One page for each picture, at the picture's own shape. */
@@ -15,7 +17,9 @@ export async function picturesToPdf(pictures: Picture[]): Promise<Uint8Array> {
         ? await pdf.embedPng(picture.bytes)
         : await pdf.embedJpg(picture.bytes);
     // Screen pixels are three quarters of a point.
-    const size = image.scale(0.75);
+    const size = picture.size
+      ? { width: picture.size[0], height: picture.size[1] }
+      : image.scale(0.75);
     pdf.addPage([size.width, size.height]).drawImage(image, { x: 0, y: 0, ...size });
   }
   return pdf.save();

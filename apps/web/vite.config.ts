@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { HOW_TOS, INFO_ROUTES, TOOL_ROUTES } from './src/routes.ts';
@@ -11,6 +14,8 @@ const SCREENS: Record<string, string[]> = {
   'table-mover': ['Workspace', 'TableMover'],
   'log-trim': ['Workspace', 'LogTrim'],
   'chat-card': ['Workspace', 'ChatCard'],
+  'screenshot-shelf': ['Workspace', 'ScreenshotShelf'],
+  'file-tools': ['Workspace', 'FileTools'],
   settings: ['Settings'],
   privacy: [],
   changelog: [],
@@ -74,9 +79,43 @@ const toolPages = (): Plugin => ({
   },
 });
 
+/** What the PDF reader fetches for unusual fonts, scripts and picture formats. */
+const pdfData = (): Plugin => ({
+  name: 'pdf-data',
+  apply: (_, env) => !env.isSsrBuild,
+  generateBundle() {
+    const root = dirname(
+      createRequire(import.meta.url).resolve('pdfjs-dist/package.json'),
+    );
+    for (const folder of ['cmaps', 'standard_fonts', 'wasm']) {
+      for (const name of readdirSync(join(root, folder))) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `pdfjs/${folder}/${name}`,
+          source: readFileSync(join(root, folder, name)),
+        });
+      }
+    }
+  },
+});
+
+/** Libraries only File Tools needs. They are saved for offline use once used. */
+const HEAVY =
+  /node_modules[\\/](?:\.pnpm[\\/])?(?:pdfjs-dist|heic-to|mediabunny|@mediabunny|@jsquash|mammoth|docx|@cantoo|yaml|@zip\.js)/;
+
 export default defineConfig({
-  plugins: [react(), toolPages()],
+  plugins: [react(), toolPages(), pdfData()],
   worker: { format: 'es' },
   // Licences require their notice to travel with the code, so it ships with the site.
-  build: { license: { fileName: 'licences.json' } },
+  build: {
+    license: { fileName: 'licences.json' },
+    rolldownOptions: {
+      output: {
+        chunkFileNames: ({ moduleIds }) =>
+          moduleIds.some((id) => HEAVY.test(id))
+            ? 'assets/lazy/[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
+  },
 });
