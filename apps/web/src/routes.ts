@@ -5,7 +5,8 @@ export type ToolName =
   | 'fix-json'
   | 'table-mover'
   | 'log-trim'
-  | 'chat-card';
+  | 'chat-card'
+  | 'screenshot-shelf';
 
 import { HOW_TOS } from './pages/text.ts';
 
@@ -64,6 +65,11 @@ export const TOOL_ROUTES: Record<ToolName | 'app', Route> = {
     'Shorten a long log to the lines that matter.',
   ),
   'chat-card': route('/chat-card', 'Chat Card', 'Share an answer as a tidy picture.'),
+  'screenshot-shelf': route(
+    '/screenshot-shelf',
+    'Screenshot Shelf',
+    'Collect screenshots and send them as one.',
+  ),
 };
 
 export const INFO_ROUTES = {

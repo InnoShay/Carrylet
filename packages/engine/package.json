@@ -12,7 +12,8 @@
     "./table-shape": "./src/table/shape.ts",
     "./table-write": "./src/table/write.ts",
     "./card-layout": "./src/card/layout.ts",
-    "./counting": "./src/counting.ts"
+    "./counting": "./src/counting.ts",
+    "./shelf": "./src/shelf.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"

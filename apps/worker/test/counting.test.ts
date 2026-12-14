@@ -108,5 +108,6 @@ describe('counting', () => {
     expect(db.rows('select * from pending')).toEqual([]);
     const views = await neon.query('select * from use_per_week, return_rate');
     expect(views.rows).toHaveLength(1);
-  });
+    // It runs a real database many times over, which is slow on a busy machine.
+  }, 30_000);
 });

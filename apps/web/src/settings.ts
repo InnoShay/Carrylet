@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { COUNTS_KEY } from './counting.ts';
 import { local, read, session, write } from './storage.ts';
 import { applyTheme } from './theme.ts';
+import { SHELF_DATABASE } from './tools/shelf/store.ts';
 import { savedWords, splitWords, WORDS_KEY } from './words.ts';
 
 export const DESTINATIONS = [
@@ -69,5 +70,7 @@ export function clearEverything(): void {
       // A blocked store holds nothing to forget.
     }
   }
+  // Screenshot sets the person chose to keep.
+  globalThis.indexedDB?.deleteDatabase(SHELF_DATABASE);
   applyTheme();
 }
