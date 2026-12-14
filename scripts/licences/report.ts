@@ -41,6 +41,12 @@ export function readPackages(listing: unknown): ShippedPackage[] {
 const COMMAND_LINE_ONLY = new Set(['argparse']);
 
 /**
+ * The PDF reader's optional drawing library for Node. A browser has its own, and
+ * which variant is installed depends on the machine.
+ */
+const NODE_ONLY = /^@napi-rs\/canvas(?:-|$)/;
+
+/**
  * A library listed only as a development dependency still ships if app code
  * imports it, so the bundler's own list is checked too.
  */
@@ -48,7 +54,8 @@ export function addBundled(listed: ShippedPackage[], bundled: unknown): ShippedP
   const parsed = bundledSchema.parse(bundled);
   const inBundle = new Set(parsed.map(({ name }) => name));
   const shipped = listed.filter(
-    ({ name }) => !COMMAND_LINE_ONLY.has(name) || inBundle.has(name),
+    ({ name }) =>
+      inBundle.has(name) || !(COMMAND_LINE_ONLY.has(name) || NODE_ONLY.test(name)),
   );
   // Another version of a listed library may carry another licence.
   const known = new Set(
