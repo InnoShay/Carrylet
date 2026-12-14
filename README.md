@@ -2,27 +2,62 @@
 
 Small tools for the things you move between apps. Your content stays on your device.
 
-In early development. There is nothing to download yet.
+Carrylet is a web app, a browser extension and a Mac app. It is not released yet.
 
-## What is here so far
+![The Carrylet web app](apps/web/public/preview/app.png)
 
-The engine, in [packages/engine](packages/engine), with tests:
+## The tools
 
-- cleaning a copied answer for the place you are pasting it;
-- finding keys, passwords and personal details, and swapping them for stand-ins;
-- putting the real values back into a reply.
+| Tool | What it does |
+|---|---|
+| Clean Copy | Makes a copied answer look right where you paste it |
+| Safe Paste | Hides keys, passwords and personal details, then puts them back in the reply |
+| What Changed | Shows what differs between two versions of code or writing |
+| Fix JSON | Repairs broken JSON and says what it changed |
+| Table Mover | Moves a table between apps without losing its shape |
+| Log Trim | Cuts a long log to the lines that matter |
+| Chat Card | Turns an answer into a picture you can share |
+| Screenshot Shelf | Collects screenshots and sends them as one |
+| File Tools | Converts, shrinks, joins and locks files without uploading them |
 
-The screens for these are not on `main` yet.
-
-## Development
+## Try it from the source
 
 Needs Node 24 or newer and pnpm.
 
 ```sh
 pnpm install
+pnpm dev
+```
+
+The browser extension:
+
+```sh
+pnpm --filter @carrylet/extension build
+```
+
+Then load `apps/extension/dist/chrome` as an unpacked extension.
+
+The Mac app needs macOS 14 or newer, Xcode and XcodeGen:
+
+```sh
+pnpm mac:build
+```
+
+The app is at `apps/mac/build/DerivedData/Build/Products/Release/Carrylet.app`.
+
+## Privacy
+
+What you work on is never sent anywhere. The website and the Mac app count which
+tool was used, with no content, and you can turn that off. See the privacy page
+in the app.
+
+## Development
+
+```sh
 pnpm exec playwright install chromium firefox webkit
-pnpm dev       # web app on your machine
-pnpm verify    # checks, tests, build, size limit, browser tests, licences
+pnpm verify      # checks, tests, build, size limit, browser tests, licences
+pnpm mac:test    # the Mac app
 ```
 
 Licence: [MIT](LICENSE). Shipped packages: [THIRD_PARTY_LICENCES.md](THIRD_PARTY_LICENCES.md).
+Reporting a security problem: [SECURITY.md](SECURITY.md).
