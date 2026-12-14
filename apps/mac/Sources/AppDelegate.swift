@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var hotKeys: HotKeys?
   private var shelf: ShelfModel?
   private var shelfWindow: NSWindow?
+  private var files: FilesModel?
+  private var filesWindow: NSWindow?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     // Tests run inside the app and must not put anything on the screen.
@@ -30,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let menuBar = MenuBar()
     let hotKeys = HotKeys()
     let shelf = ShelfModel(store: .standard)
+    let files = FilesModel(content: WebContent(root: web))
     let collect = {
       shelf.toggleCollecting(app: NSWorkspace.shared.frontmostApplication?.localizedName)
     }
@@ -45,11 +48,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     menuBar.onCollect = collect
     menuBar.onShelf = { [weak self] in self?.showShelf() }
     menuBar.onCapture = { shelf.capture() }
-    hotKeys.onPress = { name in
+    panel.onFiles = { [weak self] urls, job in
+      files.add(urls, job: job, replacing: !urls.isEmpty)
+      self?.showFiles()
+    }
+    panel.onRun = { [weak self] action, picked in
+      files.add(picked.map(\.url), job: action.job, replacing: true)
+      files.run(action, files: picked)
+      self?.showFiles()
+    }
+    menuBar.onFiles = { [weak self] in self?.showFiles() }
+    hotKeys.onPress = { [weak self] name in
       switch name {
       case .panel: panel.toggle()
       case .collect: collect()
       case .capture: shelf.capture()
+      case .files:
+        // Only the files that were copied are looked at, and only when asked.
+        let copied =
+          NSPasteboard.general.readObjects(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        files.add(copied, replacing: !copied.isEmpty)
+        if copied.isEmpty { files.message = "Copy a file in Finder first, or drop one here." }
+        self?.showFiles()
       }
     }
     shelf.onChange = {
@@ -63,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.menuBar = menuBar
     self.hotKeys = hotKeys
     self.shelf = shelf
+    self.files = files
     NSApp.mainMenu = MenuBar.editMenu()
     panel.start(settings.settings)
     apply(settings.settings)
@@ -73,9 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     NSApp.setActivationPolicy(settings.showDockIcon ? .regular : .accessory)
     panel?.apply(settings)
     shelf?.apply(settings)
+    files?.apply(settings)
     for (shortcut, name) in [
       (settings.openShortcut, HotKeys.Name.panel), (settings.collectShortcut, .collect),
-      (settings.captureShortcut, .capture),
+      (settings.captureShortcut, .capture), (settings.filesShortcut, .files),
     ] where hotKeys?.register(shortcut, as: name) == false {
       self.settings?.message = "Another app uses \(shortcut.label). Choose other keys."
     }
@@ -95,6 +118,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     NSApp.activate()
     shelfWindow?.makeKeyAndOrderFront(nil)
+  }
+
+  private func showFiles() {
+    guard let files else { return }
+    if filesWindow == nil {
+      let window = NSWindow(contentViewController: NSHostingController(rootView: FilesView(model: files)))
+      window.title = "File Tools"
+      window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
+      window.isReleasedWhenClosed = false
+      window.setContentSize(NSSize(width: 860, height: 600))
+      window.center()
+      filesWindow = window
+    }
+    NSApp.activate()
+    filesWindow?.makeKeyAndOrderFront(nil)
   }
 
   private func showSettings() {

@@ -1,4 +1,4 @@
-public enum FileJob: String, CaseIterable, Sendable {
+public enum FileJob: String, CaseIterable, Codable, Sendable {
   case convert, compress, merge, lock, unlock
 
   public var title: String {

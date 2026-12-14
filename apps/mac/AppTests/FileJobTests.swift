@@ -1,5 +1,6 @@
 import CarryletCore
 import PDFKit
+import SwiftUI
 import XCTest
 
 @testable import Carrylet
@@ -114,5 +115,61 @@ final class FileJobTests: XCTestCase {
     try wav.write(to: tone)
     let mp3 = try await run("to-mp3", [PickedFile(tone)])
     XCTAssertEqual(mp3.files.first?.pathExtension, "mp3", "\(mp3.notes)")
+  }
+
+  private func settle(_ model: FilesModel) async throws {
+    for _ in 0..<1000 where model.queue.isBusy { try await Task.sleep(for: .milliseconds(20)) }
+    XCTAssertFalse(model.queue.isBusy)
+  }
+
+  func testLockingIsCheckedBeforeTheOriginalMayGo() async throws {
+    let web = try XCTUnwrap(Bundle.main.url(forResource: "dist", withExtension: nil))
+    let model = FilesModel(content: WebContent(root: web), addons: folder.appending(path: "addons"))
+    let secret = try file("secret.txt", "private")
+    model.add([secret.url], job: .lock)
+    XCTAssertEqual(model.action?.id, "mac-lock-dmg")
+    model.password = "short"
+    XCTAssertEqual(model.problem, "Use at least 8 characters.")
+    let password = ["correct", "horse", "battery"].joined(separator: " ")
+    for id in ["mac-lock-dmg", "lock-zip"] {
+      model.actionID = id
+      model.password = password
+      model.again = password
+      XCTAssertNil(model.problem)
+      model.start()
+      XCTAssertEqual(model.password, "")
+      try await settle(model)
+      let job = try XCTUnwrap(model.queue.jobs.first)
+      XCTAssertEqual(model.extras[job.id]?.checked, [secret.url], "\(job.state)")
+    }
+  }
+
+  func testDrawsTheFilesWindow() async throws {
+    let web = try XCTUnwrap(Bundle.main.url(forResource: "dist", withExtension: nil))
+    let model = FilesModel(content: WebContent(root: web), addons: folder)
+    let picture = try file("holiday.csv", "a,b\n1,2\n")
+    model.add([picture.url])
+    let action = try XCTUnwrap(model.action)
+    model.run(action, files: model.files)
+    try await settle(model)
+    let view = NSHostingView(rootView: FilesView(model: model))
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 860, height: 600), styleMask: [.titled], backing: .buffered,
+      defer: false)
+    window.isReleasedWhenClosed = false
+    window.alphaValue = 0.01
+    window.appearance = NSAppearance(named: .aqua)
+    window.contentView = view
+    window.orderFrontRegardless()
+    defer { window.close() }
+    try await Task.sleep(for: .seconds(1))
+    let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    view.cacheDisplay(in: view.bounds, to: image)
+    let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+    let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+    attachment.name = "files-window"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    try png.write(to: URL(filePath: NSTemporaryDirectory()).appending(path: "carrylet-files-window.png"))
   }
 }

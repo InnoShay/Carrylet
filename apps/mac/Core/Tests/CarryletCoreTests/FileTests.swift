@@ -295,3 +295,24 @@ private func ids(_ job: FileJob, _ names: [String]) -> [String] {
     #expect(try size(#require(done.files.first)) > 1000)
   }
 }
+
+@Test func dragTilesDependOnTheFiles() {
+  func tiles(_ names: [String]) -> [PanelTile] {
+    PanelTile.tiles(for: names.map { PickedFile(URL(filePath: "/nowhere/\($0)")) })
+  }
+  #expect(tiles(["a.png"]) == [.shelf, .job(.convert), .job(.compress), .job(.lock)])
+  #expect(tiles(["a.png", "b.png"]).contains(.job(.merge)))
+  #expect(tiles(["a.json"]).first == .tool(.fixJson))
+  #expect(tiles(["a.log"]).first == .tool(.logTrim))
+  #expect(tiles(["a.zip"]) == [.unzip, .job(.lock)])
+  #expect(tiles([]) == [])
+}
+
+@Test func fileToolSettingsSurviveOddValues() throws {
+  let odd = #"{"lockKind":"rot13","jobOrder":["lock"],"compression":"tiny","switchedOff":["mac-jpg"]}"#
+  let settings = try JSONDecoder().decode(AppSettings.self, from: Data(odd.utf8))
+  #expect(settings.lockKind == "mac-lock-dmg")
+  #expect(settings.jobOrder == FileJob.allCases)
+  #expect(settings.compression == .balanced)
+  #expect(settings.switchedOff == ["mac-jpg"])
+}

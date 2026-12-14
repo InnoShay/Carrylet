@@ -27,6 +27,8 @@ public enum PanelState: Equatable, Sendable {
 public enum PanelLayout {
   public static let open = CGSize(width: 640, height: 212)
   public static let drag = CGSize(width: 600, height: 172)
+  /// Room for a row of choices under the tiles.
+  public static let choicesHeight: CGFloat = 40
   /// Shallow where there is no notch, so the menu bar under it stays usable.
   public static let pill = CGSize(width: 120, height: 6)
 
@@ -34,7 +36,8 @@ public enum PanelLayout {
   public static let collecting = CGSize(width: 316, height: 32)
 
   public static func size(
-    _ state: PanelState, on screen: ScreenShape, collecting isCollecting: Bool = false
+    _ state: PanelState, on screen: ScreenShape, collecting isCollecting: Bool = false,
+    choosing: Bool = false
   ) -> CGSize {
     let notch = CGSize(
       width: screen.frame.width - screen.leftOfNotch - screen.rightOfNotch, height: screen.safeTop)
@@ -47,15 +50,16 @@ public enum PanelLayout {
     case .open:
       return CGSize(width: open.width, height: open.height + screen.safeTop)
     case .drag:
-      return CGSize(width: drag.width, height: drag.height + screen.safeTop)
+      let extra = choosing ? choicesHeight : 0
+      return CGSize(width: drag.width, height: drag.height + screen.safeTop + extra)
     }
   }
 
   /// Centred, hanging from the top edge. Screen coordinates start at the bottom.
   public static func frame(
-    _ state: PanelState, on screen: ScreenShape, collecting: Bool = false
+    _ state: PanelState, on screen: ScreenShape, collecting: Bool = false, choosing: Bool = false
   ) -> CGRect {
-    let size = size(state, on: screen, collecting: collecting)
+    let size = size(state, on: screen, collecting: collecting, choosing: choosing)
     return CGRect(
       x: (screen.frame.midX - size.width / 2).rounded(), y: screen.frame.maxY - size.height,
       width: size.width, height: size.height)

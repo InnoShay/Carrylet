@@ -8,6 +8,7 @@ final class HotKeys {
     case panel = 1
     case collect = 2
     case capture = 3
+    case files = 4
   }
 
   private var keys: [Name: EventHotKeyRef] = [:]

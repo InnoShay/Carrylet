@@ -14,17 +14,21 @@ final class PanelModel {
   var text: String?
   var selected = 0
   var pinned = false
-  var dragTools: [Tool] = []
+  var dragTiles: [PanelTile] = []
+  /// What the tile under a resting file can do with it.
+  var choices: [FileAction] = []
+  var choice = -1
   var dragTitle = ""
   var message = ""
   var recent: [Shot] = []
   /// Shots in the set being collected, or nil when not collecting.
   var collected: Int?
 
-  var tools: [Tool] { state == .drag ? dragTools : Tool.allCases }
+  var tiles: [PanelTile] { state == .drag ? dragTiles : Tool.allCases.map(PanelTile.tool) }
 
   var onRead: () -> Void = {}
   var onOpen: (Tool) -> Void = { _ in }
+  var onFiles: () -> Void = {}
   var onPin: () -> Void = {}
   var onSettings: () -> Void = {}
   var onCollect: () -> Void = {}

@@ -10,10 +10,12 @@ final class SettingsModel {
   private(set) var startsAtLogin = SMAppService.mainApp.status == .enabled
   var message = ""
   private let store: SettingsStore
+  private let addons: URL
   var onChange: (AppSettings) -> Void = { _ in }
 
   init(store: SettingsStore) {
     self.store = store
+    addons = store.file.deletingLastPathComponent().appending(path: "addons")
     settings = store.load()
   }
 
@@ -51,6 +53,30 @@ final class SettingsModel {
     NSApp.activate()
     guard panel.runModal() == .OK, let folder = panel.url else { return }
     change { $0.screenshotFolder = folder.path }
+  }
+
+  var hasPandoc: Bool {
+    access(keyPath: \.message)
+    return Addon.pandoc?.installed(in: addons) != nil
+  }
+
+  func removeAddon(_ addon: Addon) {
+    do {
+      try FileManager.default.removeItem(at: addons.appending(path: "\(addon.id)-\(addon.version)"))
+      message = "Removed."
+    } catch {
+      message = "The add-on could not be removed."
+    }
+  }
+
+  func chooseSaveFolder() {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    NSApp.activate()
+    guard panel.runModal() == .OK, let folder = panel.url else { return }
+    change { $0.saveFolder = folder.path }
   }
 
   func export() {

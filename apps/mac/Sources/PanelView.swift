@@ -68,6 +68,7 @@ struct PanelView: View {
       Spacer()
       Button(model.collected.map { "Done (\($0))" } ?? "Start a set", action: model.onCollect)
       Button("Shelf", action: model.onShelf)
+      Button("File Tools", action: model.onFiles)
     }
     .buttonStyle(.bordered)
   }
@@ -114,18 +115,30 @@ struct PanelView: View {
       Text(model.dragTitle)
       tiles
       Text(model.message).font(.caption).foregroundStyle(.secondary)
+      if !model.choices.isEmpty {
+        Spacer(minLength: 0)
+        HStack(spacing: 6) {
+          ForEach(Array(model.choices.enumerated()), id: \.element) { index, choice in
+            Text(choice.title).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+              .frame(maxWidth: .infinity, minHeight: 30)
+              .background(
+                RoundedRectangle(cornerRadius: 10)
+                  .fill(index == model.choice ? lapis.opacity(0.55) : .white.opacity(0.1)))
+          }
+        }
+      }
     }
   }
 
   private var tiles: some View {
     HStack(spacing: 8) {
-      ForEach(Array(model.tools.enumerated()), id: \.element) { index, tool in
+      ForEach(Array(model.tiles.enumerated()), id: \.element) { index, tile in
         Button {
-          model.onOpen(tool)
+          if case .tool(let tool) = tile { model.onOpen(tool) }
         } label: {
           VStack(spacing: 6) {
-            Image(systemName: tool.symbol).font(.title2)
-            Text(tool.name).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+            Image(systemName: tile.symbol).font(.title2)
+            Text(tile.name).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
           }
           .frame(maxWidth: .infinity, minHeight: 64)
           .background(
@@ -133,7 +146,7 @@ struct PanelView: View {
               .fill(index == model.selected ? lapis.opacity(0.55) : .white.opacity(0.1)))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tool.name)
+        .accessibilityLabel(tile.name)
       }
     }
   }

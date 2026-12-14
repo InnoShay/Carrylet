@@ -11,6 +11,7 @@ final class MenuBar: NSObject {
   var onShelf: () -> Void = {}
   var onCollect: () -> Void = {}
   var onCapture: () -> Void = {}
+  var onFiles: () -> Void = {}
 
   override init() {
     super.init()
@@ -21,6 +22,7 @@ final class MenuBar: NSObject {
     menu.addItem(entry("Start or finish a set", #selector(collect)))
     menu.addItem(entry("Capture an area", #selector(capture)))
     menu.addItem(entry("Screenshot Shelf", #selector(shelf)))
+    menu.addItem(entry("File Tools", #selector(files)))
     menu.addItem(.separator())
     for tool in Tool.allCases {
       let entry = entry(tool.name, #selector(tool(_:)))
@@ -44,6 +46,7 @@ final class MenuBar: NSObject {
   @objc private func panel() { onPanel() }
   @objc private func settings() { onSettings() }
   @objc private func shelf() { onShelf() }
+  @objc private func files() { onFiles() }
   @objc private func collect() { onCollect() }
   @objc private func capture() { onCapture() }
   @objc private func tool(_ sender: NSMenuItem) {
