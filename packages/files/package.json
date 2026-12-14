@@ -1,0 +1,27 @@
+{
+  "name": "@carrylet/files",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "@carrylet/engine": "workspace:*",
+    "@jsquash/avif": "2.1.1",
+    "@jsquash/webp": "1.5.0",
+    "@mediabunny/mp3-encoder": "1.66.3",
+    "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@zip.js/zip.js": "2.25.1",
+    "docx": "9.16.1",
+    "heic-to": "1.6.7",
+    "mammoth": "1.13.0",
+    "mediabunny": "1.66.3",
+    "pdfjs-dist": "6.5.438",
+    "yaml": "2.9.1"
+  }
+}
