@@ -2,6 +2,12 @@ import Foundation
 
 /// Runs one of the system's own programs. A secret only ever goes in on standard input.
 enum Command {
+  /// The same, with the internet shut off for the program and anything it starts.
+  static func offline(_ program: String, _ arguments: [String]) async throws {
+    let rules = "(version 1)(allow default)(deny network-outbound (remote ip))"
+    try await run("/usr/bin/sandbox-exec", ["-p", rules, program] + arguments)
+  }
+
   static func run(
     _ program: String, _ arguments: [String], input: Data? = nil, in folder: URL? = nil
   ) async throws {

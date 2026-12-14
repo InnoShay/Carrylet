@@ -12,6 +12,10 @@ public enum Pictures {
       let width = properties[kCGImagePropertyPixelWidth] as? Int,
       let height = properties[kCGImagePropertyPixelHeight] as? Int
     else { throw FileFailure("We can't read this picture.") }
+    // A small file can claim a size that would fill the memory.
+    guard Double(width) * Double(height) <= 150_000_000 else {
+      throw FileFailure("This picture is too large.")
+    }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true,
       kCGImageSourceCreateThumbnailWithTransform: true,

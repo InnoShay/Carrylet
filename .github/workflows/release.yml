@@ -43,12 +43,18 @@ jobs:
         env:
           SIGNING_IDENTITY: ${{ vars.SIGNING_IDENTITY }}
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
-          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
           BUILD_NUMBER: ${{ github.run_number }}
           TAG: ${{ github.ref_name }}
         run: |
           test -n "$SIGNING_IDENTITY" || { echo "Add the SIGNING_IDENTITY variable first."; exit 1; }
           VERSION="${TAG#v}" ./scripts/release.sh
+      # Only this step sees the update key.
+      - name: Sign the update feed
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          TAG: ${{ github.ref_name }}
+        run: VERSION="${TAG#v}" ./scripts/appcast.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: carrylet-release

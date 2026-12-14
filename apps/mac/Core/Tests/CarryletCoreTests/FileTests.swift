@@ -5,6 +5,7 @@ import PDFKit
 import Testing
 
 @testable import CarryletCore
+import AVFoundation
 
 private func folder() throws -> URL {
   let url = FileManager.default.temporaryDirectory.appending(path: "files-\(UUID().uuidString)")
@@ -43,7 +44,11 @@ private func pdf(_ url: URL, pages: [String]) throws {
 
 private func tone(_ url: URL, seconds: Double = 1) throws {
   let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2))
-  let file = try AVAudioFile(forWriting: url, settings: Media.Sound.wav.settings(rate: 44_100, channels: 2))
+  let settings: [String: Any] = [
+    AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 2,
+    AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+  ]
+  let file = try AVAudioFile(forWriting: url, settings: settings)
   let frames = AVAudioFrameCount(44_100 * seconds)
   let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames))
   buffer.frameLength = frames
@@ -438,5 +443,86 @@ private func ids(_ job: FileJob, _ names: [String]) -> [String] {
     for _ in 0..<500 where queue.isBusy { try await Task.sleep(for: .milliseconds(10)) }
     #expect(queue.jobs.first?.state == .cancelled)
     #expect(!FileManager.default.fileExists(atPath: made.path))
+  }
+}
+
+/// A second of a plain tone, saved as PCM.
+private func voice(_ url: URL, rate: Double, bits: Int = 16) throws {
+  let settings: [String: Any] = [
+    AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1,
+    AVLinearPCMBitDepthKey: bits, AVLinearPCMIsFloatKey: false,
+  ]
+  let file = try AVAudioFile(forWriting: url, settings: settings)
+  let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(rate)))
+  buffer.frameLength = buffer.frameCapacity
+  let samples = try #require(buffer.floatChannelData)
+  for i in 0..<Int(buffer.frameLength) { samples[0][i] = Float(sin(Double(i) * 440 * 2 * .pi / rate)) / 4 }
+  try file.write(from: buffer)
+}
+
+@Suite struct SoundTests {
+  @Test(arguments: [8_000.0, 16_000, 22_050, 44_100, 96_000])
+  func makesAacFromRecordingsAtAnyRate(rate: Double) throws {
+    let here = try folder()
+    let source = here.appending(path: "voice.wav")
+    try voice(source, rate: rate)
+    for bitRate in [96_000, 128_000, 192_000] {
+      let made = here.appending(path: "voice-\(bitRate).m4a")
+      try Media.sound(source, as: .aac(bitRate: bitRate), to: made)
+      let out = try AVAudioFile(forReading: made)
+      let seconds = Double(out.length) / out.fileFormat.sampleRate
+      #expect(seconds > 0.9 && seconds < 1.3)
+    }
+  }
+
+  @Test func keepsTheBitDepthInUncompressedCopies() throws {
+    let here = try folder()
+    let source = here.appending(path: "studio.wav")
+    try voice(source, rate: 48_000, bits: 24)
+    for (sound, extension_) in [(Media.Sound.wav, "wav"), (.aiff, "aiff"), (.caf, "caf")] {
+      let made = here.appending(path: "copy.\(extension_)")
+      try Media.sound(source, as: sound, to: made)
+      let settings = try AVAudioFile(forReading: made).fileFormat.settings
+      #expect(settings[AVLinearPCMBitDepthKey] as? Int == 24, "\(extension_)")
+    }
+  }
+}
+
+@Suite struct HostileFileTests {
+  @Test func aZipIsLockedWhenAFileAfterAFolderIs() async throws {
+    let here = try folder()
+    let inside = here.appending(path: "papers")
+    try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+    try Data("x".utf8).write(to: inside.appending(path: "a.txt"))
+    for (name, extra) in [("locked.zip", ["-P", "test-only"]), ("plain.zip", [])] {
+      try await Command.run("/usr/bin/zip", ["-q", "-r"] + extra + [name, "papers"], in: here)
+    }
+    #expect(PickedFile(here.appending(path: "locked.zip")).locked)
+    #expect(!PickedFile(here.appending(path: "plain.zip")).locked)
+  }
+
+  @Test func refusesAPictureTooLargeToHold() throws {
+    let file = try folder().appending(path: "huge.pbm")
+    // A header is enough to say how large a picture claims to be.
+    try Data("P4\n20000 20000\n".utf8 + Data(count: 50_000_000)).write(to: file)
+    #expect(throws: FileFailure("This picture is too large.")) { try Pictures.open(file) }
+  }
+
+  @Test func aProgramKeptOfflineCannotReachTheNetwork() async throws {
+    let listener = socket(AF_INET, SOCK_STREAM, 0)
+    defer { close(listener) }
+    var address = sockaddr_in()
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_addr.s_addr = inet_addr("127.0.0.1")
+    var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+    let bound = withUnsafeMutablePointer(to: &address) {
+      $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+        bind(listener, $0, length) == 0 && listen(listener, 4) == 0 && getsockname(listener, $0, &length) == 0
+      }
+    }
+    #expect(bound)
+    let knock = ["-G", "2", "-z", "127.0.0.1", String(UInt16(bigEndian: address.sin_port))]
+    try await Command.run("/usr/bin/nc", knock)
+    await #expect(throws: (any Error).self) { try await Command.offline("/usr/bin/nc", knock) }
   }
 }
