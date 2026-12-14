@@ -40,7 +40,7 @@ new MutationObserver(() => {
 
 async function handle(box: HTMLElement, original: string, found: Hit[]): Promise<void> {
   const back = rememberPlace(box);
-  const choice = await ask(found);
+  const choice = settings.auto ? 'masked' : await ask(found);
   if (choice === 'cancel') return;
   back();
   if (choice === 'asIs') {
@@ -56,7 +56,10 @@ async function handle(box: HTMLElement, original: string, found: Hit[]): Promise
     return;
   }
   back();
-  if (await insert(box, masked)) return;
+  if (await insert(box, masked)) {
+    if (settings.auto) note('Carrylet masked this paste before it landed.');
+    return;
+  }
   // The original must never get through just because typing failed.
   try {
     await navigator.clipboard.writeText(masked);

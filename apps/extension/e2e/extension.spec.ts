@@ -113,6 +113,25 @@ test('cancel pastes nothing, and "as is" pastes the original', async ({ context 
   await expect.poll(() => content(page)).toContain(fakes.aws);
 });
 
+test('auto mode masks without asking, and is off until chosen', async ({
+  context,
+  id,
+}) => {
+  const page = await open(context, 'gemini.google.com');
+  await paste(page, `key ${fakes.aws}`);
+  await expect(panel(page)).toHaveCount(1);
+  expect(await content(page)).toBe('');
+  await page.keyboard.press('Escape');
+
+  const options = await context.newPage();
+  await options.goto(`chrome-extension://${id}/options.html`);
+  await options.getByRole('switch', { name: 'Mask without asking' }).click();
+  await page.bringToFront();
+  await paste(page, `key ${fakes.aws}`);
+  await expect.poll(() => content(page)).toContain('[[');
+  expect(await content(page)).not.toContain(fakes.aws.slice(-12));
+});
+
 test('a page script cannot answer the question for the person', async ({ context }) => {
   const page = await open(context, 'gemini.google.com');
   await paste(page, `key ${fakes.aws}`);
