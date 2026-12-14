@@ -1,6 +1,7 @@
 import {
   anchorFor,
   cardParts,
+  cardText,
   detect,
   type Finding,
   findSecrets,
@@ -77,26 +78,36 @@ function trimmed(input: Input) {
   return { ...out, secrets };
 }
 
-/** A picture is checked for secrets before it can be saved. */
+/** A picture cannot be taken back, so anything found at all holds it up. */
 function card(job: Extract<Job, { kind: 'card' }>) {
   let { text, question, html } = job;
+  const drawn = () =>
+    [question, text, cardText(question), cardText(text, html)].join('\n');
+  const found = () => [
+    ...new Set(findSecrets(drawn(), { words: job.words }).map((f) => f.value)),
+  ];
   if (job.hide) {
-    const empty = { entries: [], counters: {} };
-    const options = { tool: 'safePaste', words: job.words } as const;
-    const both = mask({ text: `${question}\u0000${text}`, options }, empty);
-    if ('error' in both) return both;
-    [question = '', text = ''] = both.result.text.split('\u0000');
+    const options = { tool: 'safePaste', words: job.words, include: found() } as const;
+    // Masked one at a time, with one set of numbers, so neither runs into the other.
+    const asked = mask({ text: question, options }, { entries: [], counters: {} });
+    if ('error' in asked) return asked;
+    const answer = mask({ text, options }, asked.vault);
+    if ('error' in answer) return answer;
+    question = asked.result.text;
+    text = answer.result.text;
     // Formatting cannot be masked in place, so the plain words are used.
     html = undefined;
   }
-  const secrets = findSecrets(`${question}\n${text}`).filter(
-    (item) => item.certainty === 'sure' && !item.likelyHarmless,
-  ).length;
-  const parts = cardParts(text, {
-    charsPerLine: job.charsPerLine,
-    ...(html && { html }),
-  });
-  return { parts, question, secrets };
+  const width = { charsPerLine: job.charsPerLine };
+  const parts = [
+    ...cardParts(question, width).map((part) => ({
+      ...part,
+      key: `q.${part.key}`,
+      asked: true,
+    })),
+    ...cardParts(text, { ...width, ...(html && { html }) }),
+  ];
+  return { parts, secrets: found().length };
 }
 
 const jobs = {

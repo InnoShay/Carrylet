@@ -1,7 +1,7 @@
 /** Checks on code that compare what is in the two versions. */
 
 const PHRASE =
-  /(?:rest of (?:the |your )?(?:code|file|function|class|component)|existing (?:code|implementation|logic|methods|functions)|remain(?:s|ing)? (?:the )?(?:same|unchanged)|(?:code|content|logic) (?:is )?unchanged|unchanged (?:code|from)|omitted|same as before|keep (?:the )?existing|previous code here)/i;
+  /(?:rest of (?:the |your )?(?:code|file|function|class|component)|existing (?:code|implementation|logic|methods|functions)|remain(?:s|ing)? (?:the )?(?:same|unchanged)|(?:code|content|logic) (?:is )?unchanged|unchanged (?:code|from)|omitted|same as (?:before|above)|keep (?:the )?(?:existing|rest)|previous (?:code|methods|cases|functions) here|stay(?:s|ing)? (?:the )?same|(?:other|remaining) (?:code|methods|cases|functions) (?:here|remains?)|add the remaining|no changes to|rest (?:unchanged|of (?:the )?implementation))/i;
 const COMMENT = /(?:\/\/|#|\/\*|<!--|--)\s*(.{0,200})$/;
 
 function isMarker(line: string): boolean {

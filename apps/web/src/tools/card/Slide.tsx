@@ -1,5 +1,11 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: parts never move within one drawing, so their place names them.
-import { type Block, colour, type Inline, plainText } from '@carrylet/engine/card-layout';
+import {
+  type Block,
+  type CardPart,
+  colour,
+  type Inline,
+  plainText,
+} from '@carrylet/engine/card-layout';
 import type { ReactNode, Ref } from 'react';
 import { cardStrings as words } from '../../strings.ts';
 import { SIZES, type SizeName, type Theme } from './layout.ts';
@@ -118,22 +124,23 @@ export function Slide({
   theme,
   size,
   textSize,
-  question,
   parts,
   highlight,
   shrink,
   mark,
+  number,
 }: {
   refTo?: Ref<HTMLDivElement>;
   theme: Theme;
   size: SizeName;
   textSize: number;
-  question: string;
-  parts: Block[];
+  parts: CardPart[];
   highlight: string;
   /** Less than 1 only when a single part is taller than a slide. */
   shrink: number;
   mark: boolean;
+  /** "2 / 4" when there is more than one slide. */
+  number?: string | undefined;
 }) {
   return (
     <div
@@ -144,12 +151,22 @@ export function Slide({
     >
       <div className="card-panel">
         <div className="card-body" style={shrink < 1 ? { zoom: shrink } : undefined}>
-          {question && <p className="card-q">{question}</p>}
-          {parts.map((block, i) => (
-            <Part key={i} block={block} highlight={highlight} />
+          {parts.map(({ block, asked, continued }, i) => (
+            <div
+              key={i}
+              className={[asked && 'card-q', continued && 'card-more']
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <Part block={block} highlight={highlight} />
+            </div>
           ))}
         </div>
-        {mark && <div className="card-mark">carrylet</div>}
+        {(mark || number) && (
+          <div className="card-mark">
+            {[number, mark && 'carrylet'].filter(Boolean).join('  ·  ')}
+          </div>
+        )}
       </div>
     </div>
   );

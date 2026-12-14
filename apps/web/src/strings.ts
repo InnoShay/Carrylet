@@ -213,6 +213,8 @@ export const jsonExample =
   'Here is the config:\n```json\n{\n  name: \'shop\',\n  "retries": 3,\n  "debug": True,\n  "limit": NaN, // change me\n  "tags": ["a", "b",],\n}\n```';
 
 export const tableStrings = {
+  wide: (shown: number, all: number) =>
+    `Showing ${shown} of ${all} columns. Copy and download include all of them.`,
   title: 'Table Mover',
   line: 'Tables that survive the move.',
   placeholder: 'Paste a table from a chat, a sheet, a page or a file',
@@ -324,6 +326,9 @@ export const cardStrings = {
   none: 'None',
   alt: 'Suggested description for people who cannot see it',
   altStart: 'A card showing:',
+  altHeld: 'The description is held back with the picture.',
+  masked: 'Keys and personal details are masked on this card.',
+  unmask: 'Undo masking',
   copyAlt: 'Copy the description',
   copy: 'Copy image',
   download: 'Download PNG',

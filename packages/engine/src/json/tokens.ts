@@ -59,11 +59,12 @@ export function unclosed(list: Token[]): string[] {
 }
 
 /**
- * Where a double quote looks like it closes a string but a word follows on the
+ * Where a quote mark looks like it closes a string but a word follows on the
  * same line. It may be part of the text, or the text may really end there.
  */
 export function innerQuote(text: string): { at: number; escaped: string } | undefined {
-  let inside = false;
+  let inside = '';
+  let before = '';
   let first: number | undefined;
   let out = '';
   for (let i = 0; i < text.length; i++) {
@@ -73,21 +74,22 @@ export function innerQuote(text: string): { at: number; escaped: string } | unde
       i++;
       continue;
     }
-    if (inside && mark === '\n') inside = false;
-    if (mark === '"') {
-      if (!inside) inside = true;
+    if (inside && mark === '\n') inside = '';
+    // A single quote only opens a string where a value or a key can start.
+    const opens = mark === '"' || (mark === "'" && /^[{[,:]?$/.test(before));
+    if (!inside && opens) inside = mark;
+    else if (mark === inside) {
+      let next = i + 1;
+      while (text[next] === ' ') next++;
+      // A closing quote is followed by punctuation or the end of the line.
+      const closes = next >= text.length || /[,:}\]\n\r"/]/.test(text[next] ?? '');
+      if (closes) inside = '';
       else {
-        let next = i + 1;
-        while (text[next] === ' ') next++;
-        // A closing quote is followed by punctuation or the end of the line.
-        const closes = next >= text.length || /[,:}\]\n\r"/]/.test(text[next] ?? '');
-        if (closes) inside = false;
-        else {
-          first ??= i;
-          out += '\\';
-        }
+        first ??= i;
+        out += '\\';
       }
     }
+    if (!/\s/.test(mark)) before = mark;
     out += mark;
   }
   return first === undefined ? undefined : { at: first, escaped: out };

@@ -20,18 +20,21 @@ function alike(a: string, b: string): number {
   const right = words(b);
   let shared = 0;
   for (const word of left) if (right.has(word)) shared++;
-  return shared / Math.max(1, Math.min(left.size, right.size));
+  return shared / Math.max(1, left.size);
 }
 
 export interface Prose {
   removed: string[];
   facts: { from: string; to: string }[];
+  /** The two were too far apart to line up. */
+  gaveUp: boolean;
 }
 
 export function compareProse(before: string, after: string): Prose {
-  const result: Prose = { removed: [], facts: [] };
-  const parts =
-    diffArrays(sentences(before), sentences(after), { maxEditLength: 2000 }) ?? [];
+  const result: Prose = { removed: [], facts: [], gaveUp: false };
+  const found = diffArrays(sentences(before), sentences(after), { maxEditLength: 2000 });
+  result.gaveUp = found === undefined;
+  const parts = found ?? [];
   let gone: string[] = [];
   const settle = (added: string[]) => {
     const free = new Set(added.slice(0, 50));

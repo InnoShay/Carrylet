@@ -28,6 +28,7 @@ import { useSource } from './useSource.ts';
 
 const SHOWN_ROWS = 200;
 const SHOWN_WHEN_HUGE = 5000;
+const SHOWN_COLUMNS = 60;
 const SEPARATORS: [string, Delimiter | undefined][] = [
   [words.auto, undefined],
   [words.comma, ','],
@@ -71,6 +72,8 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
   };
 
   const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
+  // Thousands of columns would freeze the page; all of them are still copied.
+  const shownWidth = Math.min(width, SHOWN_COLUMNS);
   const uneven = useMemo(() => new Set(unevenRows(rows)), [rows]);
   const guarded = useMemo(
     () =>
@@ -98,6 +101,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
     ...(tables && tables.length === 0 ? [words.none] : []),
     ...(uneven.size > 0 ? [words.uneven(uneven.size)] : []),
     ...(rows.length > SHOWN_WHEN_HUGE ? [words.huge] : []),
+    ...(width > SHOWN_COLUMNS ? [words.wide(SHOWN_COLUMNS, width)] : []),
     ...(rows.length > SHOWN_ROWS && rows.length <= SHOWN_WHEN_HUGE
       ? [strings.showingFirst(SHOWN_ROWS, rows.length)]
       : []),
@@ -224,7 +228,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
               <table className="grid-t">
                 <thead>
                   <tr>
-                    {Array.from({ length: width }, (_, column) => {
+                    {Array.from({ length: shownWidth }, (_, column) => {
                       const name = head?.[column] || words.column(column + 1);
                       return (
                         // Columns have no identity of their own beyond their place.
@@ -263,23 +267,19 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
                       // Rows are replaced whole after every change.
                       // biome-ignore lint/suspicious/noArrayIndexKey: see above
                       <tr key={r} className={uneven.has(r) ? 'odd' : undefined}>
-                        {Array.from({ length: width }, (_, c) => (
+                        {Array.from({ length: shownWidth }, (_, c) => (
                           // biome-ignore lint/suspicious/noArrayIndexKey: see above
                           <td key={c}>
-                            <input
-                              aria-label={words.cell(r + 1, c + 1)}
-                              size={Math.min(Math.max(row[c]?.length ?? 1, 4), 40)}
+                            <Cell
+                              label={words.cell(r + 1, c + 1)}
                               value={row[c] ?? ''}
-                              onChange={(event) =>
+                              onChange={(value) =>
                                 edit(
                                   rows.map((each, i) =>
                                     i === r
                                       ? Array.from(
                                           { length: Math.max(each.length, c + 1) },
-                                          (_, j) =>
-                                            j === c
-                                              ? event.target.value
-                                              : (each[j] ?? ''),
+                                          (_, j) => (j === c ? value : (each[j] ?? '')),
                                         )
                                       : each,
                                   ),
@@ -298,5 +298,27 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
         </ResultPane>
       </div>
     </>
+  );
+}
+
+/** A cell with line breaks needs a box that keeps them. */
+function Cell({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const shared = {
+    'aria-label': label,
+    value,
+    onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+  };
+  return value.includes('\n') ? (
+    <textarea rows={value.split('\n').length} {...shared} />
+  ) : (
+    <input size={Math.min(Math.max(value.length, 4), 40)} {...shared} />
   );
 }

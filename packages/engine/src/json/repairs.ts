@@ -34,7 +34,12 @@ function name(
     const [from = '', to = ''] = [gone[0], added[0]];
     if (PYTHON[from] === to) return safe('Python value written as JSON.');
     if (to === 'null') return guess(`${from} changed to null.`);
-    if (unquoted(from) === unquoted(to)) return safe('Quotes fixed.');
+    if (unquoted(from) === unquoted(to)) {
+      // Putting quotes round a number changes what it is.
+      return /^[-+.]?\d/.test(from) && to.startsWith('"')
+        ? guess(`${from} written as text.`)
+        : safe('Quotes fixed.');
+    }
   }
   const short = (text: string) => (text.length > 40 ? `${text.slice(0, 37)}...` : text);
   return guess(
@@ -49,7 +54,7 @@ export function repairsBetween(before: string, after: string): Change[] | undefi
   const parts = diffArrays(
     old.map((token) => token.text),
     fresh.map((token) => token.text),
-    { maxEditLength: 4000 },
+    { maxEditLength: 1000 },
   );
   if (!parts) return undefined;
   const lineStarts = [0];

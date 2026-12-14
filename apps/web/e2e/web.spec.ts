@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { isProblem } from './problems.ts';
 
 const PAGES = [
   '/privacy',
@@ -30,10 +31,7 @@ for (const path of PAGES) {
   }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
-    page.on(
-      'console',
-      (message) => message.type() === 'error' && problems.push(message.text()),
-    );
+    page.on('console', (message) => isProblem(message) && problems.push(message.text()));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(path);

@@ -1173,3 +1173,10 @@ kbd {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* What would have been copied, when the browser will not copy it. */
+.by-hand {
+  margin: 8px 12px;
+  min-height: 6rem;
+  font-family: var(--f-mono);
+}

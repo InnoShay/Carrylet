@@ -9,7 +9,7 @@ import type { Candidate, Finding } from './types.ts';
 export type { Category, Finding } from './types.ts';
 
 const HARMLESS =
-  /test|example|dummy|sample|fake|x{8}|@example\.(?:com|org|net)$|^(?:127\.0\.0\.1|0\.0\.0\.0)$|^4111[ -]?1111[ -]?1111[ -]?1111$/i;
+  /(?<![a-z])(?:test|example|dummy|sample|fake)(?![a-z])|x{8}|@example\.(?:com|org|net)$|^(?:127\.0\.0\.1|0\.0\.0\.0)$|^4111[ -]?1111[ -]?1111[ -]?1111$/i;
 
 // Matched on the original text, because lower-casing can change its length.
 function findWords(text: string, words: string[]): Candidate[] {
