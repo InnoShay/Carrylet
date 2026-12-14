@@ -75,3 +75,7 @@ Written by `pnpm run licences`.
 
 `@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),
 shipped as a separate file that loads only when an MP3 is made.
+
+## Mac app
+
+Sparkle 2.10.1 (MIT, https://github.com/sparkle-project/Sparkle) installs updates.

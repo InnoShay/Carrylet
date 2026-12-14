@@ -316,3 +316,36 @@ private func ids(_ job: FileJob, _ names: [String]) -> [String] {
   #expect(settings.compression == .balanced)
   #expect(settings.switchedOff == ["mac-jpg"])
 }
+
+@Test func countsNewOnceAndReturnedOnceWithinAWeek() {
+  let start = Date(timeIntervalSince1970: 1_700_000_000)
+  let (first, one) = FirstUse.visit(nil, now: start)
+  #expect(one == .new)
+  #expect(FirstUse.visit(first, now: start.addingTimeInterval(60)).1 == nil)
+  let (back, two) = FirstUse.visit(first, now: start.addingTimeInterval(86_400 * 2))
+  #expect(two == .returned)
+  #expect(FirstUse.visit(back, now: start.addingTimeInterval(86_400 * 3)).1 == nil)
+  #expect(FirstUse.visit(first, now: start.addingTimeInterval(86_400 * 9)).1 == nil)
+}
+
+@Test func countsHoldOnlyFixedWordsAndAtMostFifty() throws {
+  var queue = CountQueue()
+  #expect(queue.drain() == nil)
+  for _ in 0..<60 { queue.add(CountEvent(Tool.tableMover.countedName, .run)) }
+  let drained = queue.drain()
+  let data = try #require(drained)
+  let sent = try JSONDecoder().decode([String: [CountEvent]].self, from: data)
+  #expect(sent["events"]?.count == 50)
+  #expect(sent["events"]?.first == CountEvent("tableMove", .run))
+  #expect(queue.events.isEmpty)
+}
+
+@Test func offersToMoveOnlyFromADiskImageOrDownloads() {
+  let home = URL(filePath: "/Users/someone")
+  func offer(_ path: String) -> Bool { Install.shouldOfferMove(from: URL(filePath: path), home: home) }
+  #expect(offer("/Volumes/Carrylet/Carrylet.app"))
+  #expect(offer("/Users/someone/Downloads/Carrylet.app"))
+  #expect(offer("/private/var/folders/x/AppTranslocation/y/d/Carrylet.app"))
+  #expect(!offer("/Applications/Carrylet.app"))
+  #expect(!offer("/Users/someone/code/build/Carrylet.app"))
+}

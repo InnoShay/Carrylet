@@ -20,3 +20,4 @@ DerivedData/
 samples/private/
 dist-ssr/
 .build/
+dist-release/

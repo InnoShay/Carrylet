@@ -12,6 +12,8 @@ final class MenuBar: NSObject {
   var onCollect: () -> Void = {}
   var onCapture: () -> Void = {}
   var onFiles: () -> Void = {}
+  var onSetup: () -> Void = {}
+  var onUpdate: () -> Void = {}
 
   override init() {
     super.init()
@@ -31,10 +33,19 @@ final class MenuBar: NSObject {
     }
     menu.addItem(.separator())
     menu.addItem(entry("Settings…", #selector(settings)))
+    menu.addItem(entry("Set up again…", #selector(setup)))
     menu.addItem(
       NSMenuItem(
         title: "Quit Carrylet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     item.menu = menu
+  }
+
+  /// Added only when this build can be updated.
+  func offerUpdates() {
+    guard let index = item.menu?.items.firstIndex(where: { $0.action == #selector(settings) }) else {
+      return
+    }
+    item.menu?.insertItem(entry("Check for updates…", #selector(update)), at: index + 1)
   }
 
   private func entry(_ title: String, _ action: Selector) -> NSMenuItem {
@@ -47,6 +58,8 @@ final class MenuBar: NSObject {
   @objc private func settings() { onSettings() }
   @objc private func shelf() { onShelf() }
   @objc private func files() { onFiles() }
+  @objc private func setup() { onSetup() }
+  @objc private func update() { onUpdate() }
   @objc private func collect() { onCollect() }
   @objc private func capture() { onCapture() }
   @objc private func tool(_ sender: NSMenuItem) {

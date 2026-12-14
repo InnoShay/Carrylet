@@ -29,6 +29,8 @@ final class FilesModel {
   let queue = JobQueue()
   let content: WebContent
   let addons: URL
+  /// Told whether each job worked, for the anonymous totals.
+  var onFinished: (Bool) -> Void = { _ in }
   /// Asks before anything is fetched from the internet.
   var confirmDownload: @MainActor () -> Bool = { FilesModel.ask() }
 
@@ -139,8 +141,10 @@ final class FilesModel {
       if action.engine == .pandoc, request.pandoc == nil {
         request.pandoc = try await Self.fetch(Addon.pandoc, into: addons)
       }
+      var worked = false
+      defer { if !Task.isCancelled { self?.onFinished(worked) } }
       var clashes: [String] = []
-      let output: JobOutput
+      var output: JobOutput
       if action.engine == .web {
         let result = try await WebRunner(content: content).run(request, picks: picks, progress: progress)
         output = result.output
@@ -155,10 +159,11 @@ final class FilesModel {
           extra.checked = files.map(\.url)
           if keep { Self.remember(password, for: locked.lastPathComponent) }
         } else {
-          throw FileFailure("The locked copy could not be opened again, so keep your original.")
+          output.notes.append("The locked copy could not be opened again to check it, so keep your original.")
         }
       }
       if let id { self?.extras[id] = extra }
+      worked = !output.files.isEmpty
       return output
     }
     return id

@@ -62,17 +62,21 @@ struct SettingsView: View {
           "Start at login",
           isOn: Binding(get: { model.startsAtLogin }, set: { model.setStartsAtLogin($0) }))
         Toggle("Show an icon in the Dock", isOn: binding(\.showDockIcon))
+        Toggle("Send anonymous counts", isOn: binding(\.countsEnabled))
         HStack {
           Button("Export settings…") { model.export() }
           Button("Import settings…") { model.importFile() }
         }
+      }
+      Section("Privacy") {
+        Button("Remove all Carrylet data…") { model.removeEverything() }
       }
       Section("About") {
         LabeledContent(
           "Version",
           value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             ?? "")
-        Text("Text you work on stays on this Mac. Nothing is counted or sent.")
+        Text("What you work on stays on this Mac. The network is used only for updates, add-ons and counts.")
         if let source = URL(string: "https://github.com/InnoShay/Carrylet") {
           Link("Source code and licences", destination: source)
         }

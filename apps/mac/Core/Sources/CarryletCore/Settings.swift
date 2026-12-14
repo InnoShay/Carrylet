@@ -25,6 +25,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
   public var saveFolder: String?
   public var jobOrder = FileJob.allCases
   public var switchedOff: Set<String> = []
+  public var countsEnabled = true
+  /// Nothing is counted until setup, which shows the switch, has been passed.
+  public var setupDone = false
 
   public init() {}
 
@@ -66,6 +69,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
       jobOrder = order
     }
     switchedOff = (try? values.decode(Set<String>.self, forKey: .switchedOff)) ?? switchedOff
+    countsEnabled = (try? values.decode(Bool.self, forKey: .countsEnabled)) ?? countsEnabled
+    setupDone = (try? values.decode(Bool.self, forKey: .setupDone)) ?? setupDone
   }
 }
 

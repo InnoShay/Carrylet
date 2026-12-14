@@ -173,3 +173,50 @@ final class FileJobTests: XCTestCase {
     try png.write(to: URL(filePath: NSTemporaryDirectory()).appending(path: "carrylet-files-window.png"))
   }
 }
+
+@MainActor
+final class SetupTests: XCTestCase {
+  private func model() -> SetupModel {
+    let file = FileManager.default.temporaryDirectory.appending(path: "setup-\(UUID().uuidString)/settings.json")
+    return SetupModel(settings: SettingsModel(store: SettingsStore(file: file)))
+  }
+
+  func testEveryStepCanBePassedAndShotStepsWaitForAFolder() {
+    let setup = model()
+    var finished = false
+    setup.onFinish = { finished = true }
+    XCTAssertEqual(setup.position, "1 of 9")
+    for _ in 0..<8 { setup.next() }
+    XCTAssertEqual(setup.step, .done)
+    XCTAssertFalse(finished)
+    setup.next()
+    XCTAssertTrue(finished)
+    XCTAssertTrue(setup.settings.settings.setupDone)
+    setup.restart()
+    setup.settings.change { $0.screenshotFolder = "/tmp" }
+    XCTAssertEqual(setup.position, "1 of 11")
+  }
+
+  func testEveryStepDraws() {
+    let setup = model()
+    setup.settings.change { $0.screenshotFolder = "/tmp" }
+    for _ in SetupModel.Step.allCases {
+      let view = NSHostingView(rootView: SetupView(model: setup))
+      view.frame = NSRect(x: 0, y: 0, width: 560, height: 460)
+      view.layoutSubtreeIfNeeded()
+      XCTAssertEqual(view.fittingSize.width, 560, "\(setup.step)")
+      if setup.step != .done { setup.next() }
+    }
+  }
+
+  func testRemovingDataTakesTheFolderOnly() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: "remove-\(UUID().uuidString)")
+    let folder = root.appending(path: "Carrylet")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let mine = root.appending(path: "screenshot.png")
+    try Data("x".utf8).write(to: mine)
+    try Installer.removeData(folder: folder, keychainService: "Carrylet test \(UUID().uuidString)")
+    XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+    XCTAssertTrue(FileManager.default.fileExists(atPath: mine.path))
+  }
+}

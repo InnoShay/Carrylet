@@ -73,6 +73,8 @@ final class PanelController {
   var onAddPicture: (URL) -> Void = { _ in }
   var onFiles: ([URL], FileJob?) -> Void = { _, _ in }
   var onRun: (FileAction, [PickedFile]) -> Void = { _, _ in }
+  var onOpened: () -> Void = {}
+  var onDropped: () -> Void = {}
 
   init(clipboard: ClipboardService) {
     self.clipboard = clipboard
@@ -268,6 +270,7 @@ final class PanelController {
     let over = slot(point.x, of: tiles.count)
     let dropped = picked
     endDrag()
+    if !files.isEmpty { onDropped() }
     if let choice {
       send(.dismiss)
       onRun(choice, dropped)
@@ -325,6 +328,7 @@ final class PanelController {
       model.selected = 0
     } else {
       model.clipboard = clipboard.kind
+      if state == .open { onOpened() }
     }
     position()
   }

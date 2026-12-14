@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var shelfWindow: NSWindow?
   private var files: FilesModel?
   private var filesWindow: NSWindow?
+  private var counter: CounterService?
+  private var updater: Updater?
+  private var setup: SetupModel?
+  private var setupWindow: NSWindow?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     // Tests run inside the app and must not put anything on the screen.
@@ -25,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       NSApp.terminate(nil)
       return
     }
+    Installer.offerMove()
     let clipboard = ClipboardService()
     let settings = SettingsModel(store: .standard)
     let tools = ToolWindow(host: WebHost(content: WebContent(root: web), clipboard: clipboard))
@@ -33,14 +38,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hotKeys = HotKeys()
     let shelf = ShelfModel(store: .standard)
     let files = FilesModel(content: WebContent(root: web))
+    let counter = CounterService(
+      site: Bundle.main.object(forInfoDictionaryKey: "CarryletSite") as? String,
+      folder: SettingsStore.standard.file.deletingLastPathComponent())
+    let setup = SetupModel(settings: settings)
+    let updater = Updater()
     let collect = {
       shelf.toggleCollecting(app: NSWorkspace.shared.frontmostApplication?.localizedName)
     }
 
-    panel.onOpenTool = { tool, text, screen in tools.show(tool, text: text, on: screen) }
+    panel.onOpenTool = { tool, text, screen in
+      counter.count(tool.countedName)
+      tools.show(tool, text: text, on: screen)
+    }
+    panel.onOpened = { setup.sawPanel = true }
+    panel.onDropped = { setup.sawDrop = true }
+    files.onFinished = { worked in counter.count("files", worked ? .run : .error) }
+    setup.onFinish = { [weak self] in self?.setupWindow?.close() }
+    menuBar.onSetup = { [weak self] in
+      setup.restart()
+      self?.showSetup()
+    }
+    if let updater {
+      menuBar.offerUpdates()
+      menuBar.onUpdate = { updater.check() }
+    }
     panel.onSettings = { [weak self] in self?.showSettings() }
     menuBar.onPanel = { panel.toggle() }
-    menuBar.onTool = { tools.show($0, on: nil) }
+    menuBar.onTool = { tool in
+      counter.count(tool.countedName)
+      tools.show(tool, on: nil)
+    }
     menuBar.onSettings = { [weak self] in self?.showSettings() }
     panel.onCollect = collect
     panel.onShelf = { [weak self] in self?.showShelf() }
@@ -73,7 +101,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self?.showFiles()
       }
     }
+    var newest = shelf.shelf.recent.first?.id
     shelf.onChange = {
+      if shelf.shelf.recent.first?.id != newest {
+        newest = shelf.shelf.recent.first?.id
+        setup.sawShot = true
+        counter.count("shelf")
+      }
       panel.show(recent: shelf.shelf.recent, collected: shelf.shelf.collectingSet?.shots.count)
     }
     settings.onChange = { [weak self] in self?.apply($0) }
@@ -85,10 +119,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.hotKeys = hotKeys
     self.shelf = shelf
     self.files = files
+    self.counter = counter
+    self.updater = updater
+    self.setup = setup
     NSApp.mainMenu = MenuBar.editMenu()
     panel.start(settings.settings)
     apply(settings.settings)
     shelf.onChange()
+    if !settings.settings.setupDone { showSetup() }
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    counter?.send()
+  }
+
+  private func showSetup() {
+    guard let setup else { return }
+    if setupWindow == nil {
+      let window = NSWindow(contentViewController: NSHostingController(rootView: SetupView(model: setup)))
+      window.title = "Set up Carrylet"
+      window.styleMask = [.titled, .closable]
+      window.isReleasedWhenClosed = false
+      window.center()
+      setupWindow = window
+    }
+    NSApp.activate()
+    setupWindow?.makeKeyAndOrderFront(nil)
   }
 
   private func apply(_ settings: AppSettings) {
@@ -96,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     panel?.apply(settings)
     shelf?.apply(settings)
     files?.apply(settings)
+    counter?.apply(settings)
     for (shortcut, name) in [
       (settings.openShortcut, HotKeys.Name.panel), (settings.collectShortcut, .collect),
       (settings.captureShortcut, .capture), (settings.filesShortcut, .files),

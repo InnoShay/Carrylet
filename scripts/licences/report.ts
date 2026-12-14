@@ -88,5 +88,7 @@ export function renderReport(packages: ShippedPackage[]): string {
   const inside = packages.some(({ name }) => name === '@mediabunny/mp3-encoder')
     ? '\n`@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),\nshipped as a separate file that loads only when an MP3 is made.\n'
     : '';
-  return `${intro}| Package | Version | Licence | Source |\n|---|---|---|---|\n${rows.join('\n')}\n${inside}`;
+  const mac =
+    '\n## Mac app\n\nSparkle 2.10.1 (MIT, https://github.com/sparkle-project/Sparkle) installs updates.\n';
+  return `${intro}| Package | Version | Licence | Source |\n|---|---|---|---|\n${rows.join('\n')}\n${inside}${mac}`;
 }
