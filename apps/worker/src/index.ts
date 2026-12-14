@@ -1,5 +1,11 @@
-export interface Env {
+import { neon } from '@neondatabase/serverless';
+import { type CountEnv, count } from './count.ts';
+import { APPLY, flush } from './flush.ts';
+
+export interface Env extends CountEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
+  /** The main database, set with `wrangler secret put DATABASE_URL`. */
+  DATABASE_URL?: string;
 }
 
 // The static headers file does not cover responses made by the Worker.
@@ -19,9 +25,17 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/v1/health') return health(request);
+    if (pathname === '/api/v1/count') return count(request, env);
     if (pathname.startsWith('/api/')) {
       return new Response(null, { status: 404, headers: HEADERS });
     }
     return env.ASSETS.fetch(request);
+  },
+
+  /** Runs every hour once the databases are set up. */
+  async scheduled(_: unknown, env: Env): Promise<void> {
+    if (!env.DB || !env.DATABASE_URL) return;
+    const sql = neon(env.DATABASE_URL);
+    await flush(env.DB, (id, payload) => sql.query(APPLY, [id, payload]));
   },
 };
