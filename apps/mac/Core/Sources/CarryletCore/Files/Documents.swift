@@ -1,0 +1,34 @@
+import Foundation
+
+/// Word processing files, through `textutil`, and the optional extra programs.
+public enum Documents {
+  public static func textutil(_ file: URL, to format: String, at destination: URL) async throws {
+    // HTML may name pictures on the internet; they are not to be fetched.
+    try await Command.run(
+      "/usr/bin/textutil",
+      ["-convert", format, "-noload", "-nostore", "-output", destination.path, "--", file.path])
+  }
+
+  public static func pandoc(_ program: URL, _ file: URL, to destination: URL) async throws {
+    // The sandbox stops a document from pulling in other files or addresses.
+    try await Command.run(
+      program.path, ["--sandbox", "--standalone", "--output", destination.path, "--", file.path],
+      in: file.deletingLastPathComponent())
+  }
+
+  /// LibreOffice if the person has it.
+  public static var office: URL? {
+    let program = URL(filePath: "/Applications/LibreOffice.app/Contents/MacOS/soffice")
+    return FileManager.default.isExecutableFile(atPath: program.path) ? program : nil
+  }
+
+  public static func officePdf(_ program: URL, _ file: URL, into folder: URL) async throws -> URL {
+    try await Command.run(
+      program.path, ["--headless", "--convert-to", "pdf", "--outdir", folder.path, file.path])
+    let made = folder.appending(path: OutputName.make(file, "pdf"))
+    guard FileManager.default.fileExists(atPath: made.path) else {
+      throw FileFailure("LibreOffice could not open this file.")
+    }
+    return made
+  }
+}
