@@ -132,3 +132,147 @@ final class PanelViewTests: XCTestCase {
     }
   }
 }
+
+@MainActor
+final class ShelfTests: XCTestCase {
+  private var folder: URL!
+  private var board: NSPasteboard!
+
+  override func setUp() async throws {
+    folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    board = NSPasteboard(name: NSPasteboard.Name("carrylet.tests.\(UUID().uuidString)"))
+  }
+
+  override func tearDown() async throws {
+    board.releaseGlobally()
+    try? FileManager.default.removeItem(at: folder)
+  }
+
+  /// A file that looks to the app like one macOS saved as a screenshot.
+  private func shoot(_ name: String, width: Int = 40, height: Int = 30) throws -> URL {
+    let image = try XCTUnwrap(
+      NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8,
+        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+        bytesPerRow: 0, bitsPerPixel: 0))
+    for x in 0..<width {
+      for y in 0..<height {
+        image.setColor(
+          NSColor(deviceRed: 0.18, green: y < height / 4 ? 0.27 : 0.6, blue: 0.88, alpha: 1), atX: x, y: y)
+      }
+    }
+    let data = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+    // Marked before it appears under its name, as macOS does.
+    let hidden = folder.appendingPathComponent(".\(name)")
+    try data.write(to: hidden)
+    let mark: [UInt8] = [1]
+    setxattr(hidden.path, ScreenshotScanner.mark, mark, 1, 0, 0)
+    let file = folder.appendingPathComponent(name)
+    try FileManager.default.moveItem(at: hidden, to: file)
+    return file
+  }
+
+  private func model() -> ShelfModel {
+    let model = ShelfModel(
+      store: ShelfStore(file: folder.appendingPathComponent("data/shelf.json")), board: board)
+    var settings = AppSettings()
+    settings.screenshotFolder = folder.path
+    model.apply(settings)
+    return model
+  }
+
+  private func until(_ condition: () -> Bool) async throws -> Duration {
+    let clock = ContinuousClock()
+    let start = clock.now
+    while !condition() && clock.now - start < .seconds(5) {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertTrue(condition())
+    return clock.now - start
+  }
+
+  func testAScreenshotIsOnTheClipboardWithinASecond() async throws {
+    let model = model()
+    let file = try shoot("one.png")
+    let taken = try await until { board.data(forType: .png) != nil }
+    XCTAssertLessThan(taken, .seconds(1))
+    XCTAssertEqual(board.string(forType: .fileURL).flatMap(URL.init)?.lastPathComponent, "one.png")
+    XCTAssertEqual(model.shelf.recent.map(\.file.lastPathComponent), [file.lastPathComponent])
+  }
+
+  func testFiftyQuickShotsAreAllCollected() async throws {
+    let model = model()
+    model.toggleCollecting(app: "Safari")
+    for index in 0..<50 { _ = try shoot(String(format: "shot %02d.png", index)) }
+    _ = try await until { model.shelf.collectingSet?.shots.count == 50 }
+    model.toggleCollecting(app: nil)
+    XCTAssertEqual(model.shelf.sets.first?.shots.count, 50)
+    XCTAssertEqual(board.readObjects(forClasses: [NSURL.self])?.count, 50)
+  }
+
+  func testFinishingCopiesInTheChosenForm() async throws {
+    let model = model()
+    var settings = model.settings
+    settings.exportFormat = .pdf
+    model.apply(settings)
+    model.toggleCollecting(app: "Safari")
+    _ = try shoot("a.png")
+    _ = try await until { model.shelf.collectingSet?.shots.count == 1 }
+    model.toggleCollecting(app: nil)
+    await model.finishing?.value
+    let copied = board.readObjects(forClasses: [NSURL.self]) as? [URL]
+    XCTAssertEqual(copied?.map(\.pathExtension), ["pdf"])
+  }
+
+  func testEveryExportIsMadeAndOriginalsAreLeftAlone() async throws {
+    var set = ShotSet(name: "Login bug")
+    let files = try [shoot("a.png"), shoot("b.png", width: 60, height: 20)]
+    set.shots = files.map { Shot(file: $0) }
+    set.shots[0].caption = "first"
+    let before = try files.map { try Data(contentsOf: $0) }
+    let exporter = ShelfExporter(parent: folder.appendingPathComponent("out"))
+
+    for stamps in [false, true] {
+      XCTAssertEqual(
+        try exporter.numbered(set, stamps: stamps).map(\.lastPathComponent),
+        ["login-bug-01.png", "login-bug-02.png"])
+      let tall = try XCTUnwrap(try exporter.tall(set, stamps: stamps).first)
+      let picture = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: tall)))
+      XCTAssertEqual([picture.pixelsWide, picture.pixelsHigh], [60, 50])
+      let grid = try XCTUnwrap(try exporter.grid(set, stamps: stamps).first)
+      XCTAssertNotNil(NSImage(contentsOf: grid))
+      let pdf = try XCTUnwrap(CGPDFDocument(try exporter.pdf(set, stamps: stamps) as CFURL))
+      XCTAssertEqual(pdf.numberOfPages, 2)
+      let zip = try await exporter.zip(set, stamps: stamps)
+      XCTAssertEqual(zip.lastPathComponent, "login-bug.zip")
+      XCTAssertGreaterThan(try Data(contentsOf: zip).count, 100)
+    }
+    XCTAssertEqual(try files.map { try Data(contentsOf: $0) }, before)
+  }
+
+  func testDrawsTheShelf() throws {
+    let model = model()
+    model.toggleCollecting(app: "Safari")
+    model.add(try shoot("a.png", width: 400, height: 250))
+    // Sidebars and grids are only laid out inside a window, so it is shown see-through.
+    let window = NSWindow(
+      contentViewController: NSHostingController(
+        rootView: ShelfView(model: model, onChooseFolder: {})))
+    window.isReleasedWhenClosed = false
+    window.appearance = NSAppearance(named: .aqua)
+    window.setContentSize(NSSize(width: 900, height: 620))
+    window.alphaValue = 0.01
+    window.ignoresMouseEvents = true
+    window.orderFrontRegardless()
+    defer { window.close() }
+    RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+    let view = try XCTUnwrap(window.contentView)
+    let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    view.cacheDisplay(in: view.bounds, to: image)
+    let shots = URL(
+      fileURLWithPath: ProcessInfo.processInfo.environment["SHOTS"] ?? NSTemporaryDirectory())
+    try XCTUnwrap(image.representation(using: .png, properties: [:]))
+      .write(to: shots.appendingPathComponent("shelf.png"))
+  }
+}

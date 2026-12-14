@@ -62,6 +62,9 @@ final class PanelController {
 
   var onOpenTool: (Tool, String?, NSScreen?) -> Void = { _, _, _ in }
   var onSettings: () -> Void = {}
+  var onCollect: () -> Void = {}
+  var onShelf: () -> Void = {}
+  var onAddPicture: (URL) -> Void = { _ in }
 
   init(clipboard: ClipboardService) {
     self.clipboard = clipboard
@@ -90,6 +93,11 @@ final class PanelController {
       guard let self else { return }
       model.pinned.toggle()
       hover.held = model.pinned
+    }
+    model.onCollect = { [weak self] in self?.onCollect() }
+    model.onShelf = { [weak self] in
+      self?.send(.dismiss)
+      self?.onShelf()
     }
     model.onSettings = { [weak self] in
       self?.send(.dismiss)
@@ -139,6 +147,13 @@ final class PanelController {
     hover.hoverOpens = settings.hoverOpens
   }
 
+  /// Keeps the panel's view of the shelf up to date.
+  func show(recent: [Shot], collected: Int?) {
+    model.recent = recent
+    model.collected = collected
+    position()
+  }
+
   func toggle() {
     send(.shortcut)
     if model.state != .closed { window.makeKey() }
@@ -184,6 +199,11 @@ final class PanelController {
 
   private func drag(_ file: URL?, _ x: CGFloat) {
     model.dragTools = file.map(DroppedFile.tools) ?? []
+    if let file, DroppedFile.isPicture(file) {
+      model.dragTitle = "Drop to add it to the shelf"
+    } else {
+      model.dragTitle = model.dragTools.isEmpty ? "Carrylet cannot open this file yet" : "Drop on a tool"
+    }
     model.selected = tile(x) ?? -1
     if !dragging {
       dragging = true
@@ -199,6 +219,11 @@ final class PanelController {
 
   private func drop(_ file: URL, _ x: CGFloat) -> Bool {
     dragging = false
+    if DroppedFile.isPicture(file) {
+      onAddPicture(file)
+      send(.dismiss)
+      return true
+    }
     let tools = DroppedFile.tools(for: file)
     guard let first = tools.first else {
       send(.dismiss)
@@ -261,6 +286,7 @@ final class PanelController {
       rightOfNotch: screen.auxiliaryTopRightArea?.width ?? 0)
     model.safeTop = shape.safeTop
     model.hasNotch = shape.hasNotch
-    window.setFrame(PanelLayout.frame(model.state, on: shape), display: true)
+    window.setFrame(
+      PanelLayout.frame(model.state, on: shape, collecting: model.collected != nil), display: true)
   }
 }

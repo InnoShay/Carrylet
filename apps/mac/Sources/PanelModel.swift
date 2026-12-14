@@ -15,7 +15,11 @@ final class PanelModel {
   var selected = 0
   var pinned = false
   var dragTools: [Tool] = []
+  var dragTitle = ""
   var message = ""
+  var recent: [Shot] = []
+  /// Shots in the set being collected, or nil when not collecting.
+  var collected: Int?
 
   var tools: [Tool] { state == .drag ? dragTools : Tool.allCases }
 
@@ -23,4 +27,6 @@ final class PanelModel {
   var onOpen: (Tool) -> Void = { _ in }
   var onPin: () -> Void = {}
   var onSettings: () -> Void = {}
+  var onCollect: () -> Void = {}
+  var onShelf: () -> Void = {}
 }

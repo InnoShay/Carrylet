@@ -41,6 +41,18 @@ final class SettingsModel {
     startsAtLogin = SMAppService.mainApp.status == .enabled
   }
 
+  /// Choosing the folder is also what gives permission to read it.
+  func chooseScreenshotFolder() {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.directoryURL = ScreenshotScanner.systemFolder
+    panel.message = "Choose the folder macOS saves your screenshots in."
+    NSApp.activate()
+    guard panel.runModal() == .OK, let folder = panel.url else { return }
+    change { $0.screenshotFolder = folder.path }
+  }
+
   func export() {
     let panel = NSSavePanel()
     panel.nameFieldStringValue = "carrylet-settings.json"

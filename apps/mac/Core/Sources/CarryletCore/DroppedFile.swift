@@ -8,6 +8,13 @@ public enum DroppedFile {
     case tooBig, notText
   }
 
+  private static let pictures: Set<String> = ["png", "jpg", "jpeg", "heic", "tiff", "gif"]
+
+  /// Pictures go to the shelf.
+  public static func isPicture(_ file: URL) -> Bool {
+    pictures.contains(file.pathExtension.lowercased())
+  }
+
   public static func tools(for file: URL) -> [Tool] {
     switch file.pathExtension.lowercased() {
     case "json": [.fixJson, .safePaste, .whatChanged]

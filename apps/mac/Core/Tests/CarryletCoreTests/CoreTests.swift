@@ -88,7 +88,7 @@ private func temporaryFolder() throws -> URL {
     frame: CGRect(x: 0, y: 0, width: 1512, height: 982), safeTop: 32, leftOfNotch: 658,
     rightOfNotch: 658)
   #expect(PanelLayout.frame(.closed, on: notched) == CGRect(x: 658, y: 950, width: 196, height: 32))
-  #expect(PanelLayout.frame(.open, on: notched) == CGRect(x: 436, y: 766, width: 640, height: 216))
+  #expect(PanelLayout.frame(.open, on: notched) == CGRect(x: 436, y: 738, width: 640, height: 244))
   let external = ScreenShape(frame: CGRect(x: 1512, y: 0, width: 1920, height: 1080))
   #expect(
     PanelLayout.frame(.closed, on: external) == CGRect(x: 2412, y: 1074, width: 120, height: 6))
