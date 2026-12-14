@@ -31,6 +31,7 @@ public struct PickedFile: Equatable, Identifiable, Sendable {
   public var kind: FileKind
   /// Asks for a password before anything can be read.
   public var locked: Bool
+  public var isFolder: Bool
 
   public var id: URL { url }
   public var name: String { url.lastPathComponent }
@@ -39,6 +40,7 @@ public struct PickedFile: Equatable, Identifiable, Sendable {
     self.url = url
     kind = FileKind(of: url)
     locked = Self.isLocked(url, kind: kind)
+    isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
   }
 
   private static func isLocked(_ url: URL, kind: FileKind) -> Bool {

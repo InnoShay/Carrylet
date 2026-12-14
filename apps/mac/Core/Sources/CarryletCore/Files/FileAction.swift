@@ -59,6 +59,8 @@ public struct FileAction: Identifiable, Hashable, Sendable {
   private func takes(_ files: [PickedFile]) -> Bool {
     guard !files.isEmpty, files.allSatisfy({ accepts.contains($0.kind) }) else { return false }
     if let together, files.count < together { return false }
+    // The web code reads files, not folders.
+    if engine == .web, files.contains(where: \.isFolder) { return false }
     if job == .unlock {
       // A zip with no password can be opened here too.
       if id == "unlock-zip" { return files.count == 1 }

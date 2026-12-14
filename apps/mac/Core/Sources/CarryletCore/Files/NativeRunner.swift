@@ -18,6 +18,16 @@ public struct JobOutput: Equatable, Sendable {
   public func discard() {
     for file in files { try? FileManager.default.removeItem(at: file) }
   }
+
+  /// Moves a finished file into `folder`, or into `fallback` when that one cannot be written to.
+  public mutating func keep(_ made: URL, named name: String, in folder: URL, fallback: URL) throws {
+    do {
+      files.append(try OutputName.place(made, named: name, in: folder))
+    } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileWriteVolumeReadOnly {
+      files.append(try OutputName.place(made, named: name, in: fallback))
+      notes.append("That folder cannot be written to, so \(name) is in Downloads.")
+    }
+  }
 }
 
 /// What a job needs besides the files.
@@ -98,12 +108,7 @@ public struct NativeRunner: Sendable {
     into output: inout JobOutput
   ) throws {
     let folder = request.folder ?? source.deletingLastPathComponent()
-    do {
-      output.files.append(try OutputName.place(made, named: name, in: folder))
-    } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileWriteVolumeReadOnly {
-      output.files.append(try OutputName.place(made, named: name, in: fallback))
-      output.notes.append("That folder cannot be written to, so \(name) is in Downloads.")
-    }
+    try output.keep(made, named: name, in: folder, fallback: fallback)
   }
 
   private func together(_ request: JobRequest, _ work: URL) async throws -> (URL, String, String?) {

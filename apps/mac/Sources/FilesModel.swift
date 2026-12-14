@@ -153,13 +153,16 @@ final class FilesModel {
         output = try await NativeRunner().run(request, progress: progress)
       }
       var extra = Extra(clashes: clashes, request: files.map(\.url))
-      if action.job == .lock, let locked = output.files.first {
-        // Only a copy that has been opened again may replace the original.
-        if await Self.opens(locked, password: password, content: content) {
-          extra.checked = files.map(\.url)
-          if keep { Self.remember(password, for: locked.lastPathComponent) }
+      if action.job == .lock, !output.files.isEmpty {
+        // Only copies that open again and hold everything may replace the originals.
+        if await Self.holds(output.files, originals: files, password: password, content: content) {
+          if keep, !output.files.allSatisfy({ Self.remember(password, for: $0) }) {
+            output.notes.append("The password could not be saved in Keychain, so keep your own note of it.")
+          } else {
+            extra.checked = files.map(\.url)
+          }
         } else {
-          output.notes.append("The locked copy could not be opened again to check it, so keep your original.")
+          output.notes.append("The locked copy could not be checked against every original, so keep them.")
         }
       }
       if let id { self?.extras[id] = extra }
@@ -182,31 +185,40 @@ final class FilesModel {
     }
   }
 
-  private static func opens(_ file: URL, password: String, content: WebContent) async -> Bool {
-    switch FileKind(of: file) {
-    case .pdf:
-      guard let document = PDFDocument(url: file) else { return false }
-      return document.isEncrypted && document.unlock(withPassword: password)
-    case .dmg, .zip:
-      let folder = FileManager.default.temporaryDirectory.appending(path: "carrylet-check-\(UUID().uuidString)")
-      defer { try? FileManager.default.removeItem(at: folder) }
-      do {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let id = FileKind(of: file) == .dmg ? "mac-unlock-dmg" : "unlock-zip"
-        guard let action = FileAction.all.first(where: { $0.id == id }) else { return false }
-        let request = JobRequest(
-          action: action, files: [PickedFile(file)], password: password, folder: folder)
-        let output =
-          action.engine == .web
-          ? try await WebRunner(content: content).run(request) { _ in }.output
-          : try await NativeRunner().run(request) { _ in }
-        return !output.files.isEmpty
-      } catch {
-        return false
-      }
-    default:
+  /// True when the locked copies open with the password and nothing is missing from them.
+  private static func holds(
+    _ copies: [URL], originals: [PickedFile], password: String, content: WebContent
+  ) async -> Bool {
+    guard let first = copies.first else { return false }
+    let kind = FileKind(of: first)
+    // A PDF gets one locked copy each, in the same order.
+    if kind == .pdf {
+      return copies.count == originals.count
+        && zip(originals, copies).allSatisfy { opens($0.1, password: password, like: $0.0.url) }
+    }
+    guard kind == .dmg || kind == .zip, copies.count == 1 else { return false }
+    let folder = FileManager.default.temporaryDirectory.appending(path: "carrylet-check-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let id = kind == .dmg ? "mac-unlock-dmg" : "unlock-zip"
+      guard let action = FileAction.all.first(where: { $0.id == id }) else { return false }
+      let request = JobRequest(action: action, files: [PickedFile(first)], password: password, folder: folder)
+      let output =
+        action.engine == .web
+        ? try await WebRunner(content: content).run(request) { _ in }.output
+        : try await NativeRunner().run(request) { _ in }
+      return Contents.covers(output.files, originals.map(\.url))
+    } catch {
       return false
     }
+  }
+
+  private static func opens(_ copy: URL, password: String, like original: URL) -> Bool {
+    guard let locked = PDFDocument(url: copy), locked.isEncrypted, locked.unlock(withPassword: password),
+      let source = PDFDocument(url: original)
+    else { return false }
+    return locked.pageCount == source.pageCount
   }
 
   static func fetch(_ addon: Addon?, into folder: URL) async throws -> URL {
@@ -234,13 +246,14 @@ final class FilesModel {
     return alert.runModal() == .alertFirstButtonReturn
   }
 
-  private static func remember(_ password: String, for name: String) {
+  /// One item for each locked file, named by where it is and when. Nothing saved before is replaced.
+  private static func remember(_ password: String, for file: URL) -> Bool {
     let item: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "Carrylet locked files",
-      kSecAttrAccount as String: name,
+      kSecAttrAccount as String: "\(file.path) (\(Date().formatted(.iso8601)))",
+      kSecValueData as String: Data(password.utf8),
     ]
-    SecItemDelete(item as CFDictionary)
-    SecItemAdd(item.merging([kSecValueData as String: Data(password.utf8)]) { $1 } as CFDictionary, nil)
+    return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
   }
 }

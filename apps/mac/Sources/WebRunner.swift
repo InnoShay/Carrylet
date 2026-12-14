@@ -54,19 +54,41 @@ struct WebRunner {
       defer { try? FileManager.default.removeItem(at: work) }
       let folder = request.folder ?? first.url.deletingLastPathComponent()
 
-      for (index, output) in outputs.enumerated() {
-        guard let name = output["name"] as? String, let size = output["size"] as? Int else { continue }
-        let made = work.appending(path: "\(index)")
-        try await page.save(index, size: size, to: made, pieceSize: Self.pieceSize)
-        // A name from inside a zip must not point anywhere else.
-        let safe = URL(filePath: name).lastPathComponent
-        result.output.files.append(try OutputName.place(made, named: safe, in: folder))
-      }
-      if let html = answer["print"] as? String {
-        let made = work.appending(path: "printed.pdf")
-        try await PagePrinter(content: content).pdf(of: html, to: made)
-        result.output.files.append(
-          try OutputName.place(made, named: OutputName.make(first.url, "pdf"), in: folder))
+      let fallback =
+        FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        ?? FileManager.default.temporaryDirectory
+      // What comes out of a zip stays together in a new folder instead of landing loose.
+      let together = request.action.id == "unlock-zip" && outputs.count > 1
+      let inside = work.appending(path: "inside")
+      try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+      do {
+        for (index, output) in outputs.enumerated() {
+          try Task.checkCancellation()
+          guard let name = output["name"] as? String, let size = output["size"] as? Int else { continue }
+          let made = work.appending(path: "\(index)")
+          try await page.save(index, size: size, to: made, pieceSize: Self.pieceSize)
+          // A name from inside a zip must not point anywhere else.
+          let safe = URL(filePath: name).lastPathComponent
+          if together {
+            _ = try OutputName.place(made, named: safe, in: inside)
+          } else {
+            try result.output.keep(made, named: safe, in: folder, fallback: fallback)
+          }
+        }
+        if together {
+          let name = first.url.deletingPathExtension().lastPathComponent
+          try result.output.keep(inside, named: name, in: folder, fallback: fallback)
+        }
+        if let html = answer["print"] as? String {
+          let made = work.appending(path: "printed.pdf")
+          try await PagePrinter(content: content).pdf(of: html, to: made)
+          try Task.checkCancellation()
+          try result.output.keep(
+            made, named: OutputName.make(first.url, "pdf"), in: folder, fallback: fallback)
+        }
+      } catch {
+        if Task.isCancelled { result.output.discard() }
+        throw error
       }
       return result
     } onCancel: {

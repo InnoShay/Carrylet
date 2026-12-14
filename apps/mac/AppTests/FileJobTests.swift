@@ -144,6 +144,48 @@ final class FileJobTests: XCTestCase {
     }
   }
 
+  func testOriginalsStayWhenOneOfThemGotNoLockedCopy() async throws {
+    let web = try XCTUnwrap(Bundle.main.url(forResource: "dist", withExtension: nil))
+    let model = FilesModel(content: WebContent(root: web), addons: folder.appending(path: "addons"))
+    let good = folder.appending(path: "good.pdf")
+    let pages = PDFDocument()
+    pages.insert(PDFPage(), at: 0)
+    XCTAssertTrue(pages.write(to: good))
+    let damaged = try file("damaged.pdf", "not a PDF at all")
+    let password = ["correct", "horse", "battery"].joined(separator: " ")
+    for (files, checked) in [([good], [good]), ([good, damaged.url], [])] {
+      model.clear()
+      model.add(files, job: .lock)
+      model.actionID = "lock-pdf"
+      model.password = password
+      model.again = password
+      model.start()
+      try await settle(model)
+      let job = try XCTUnwrap(model.queue.jobs.first)
+      XCTAssertEqual(model.extras[job.id]?.checked, checked, "\(job.state)")
+    }
+  }
+
+  func testAZipWithSeveralFilesOpensIntoOneNewFolder() async throws {
+    let web = try XCTUnwrap(Bundle.main.url(forResource: "dist", withExtension: nil))
+    let model = FilesModel(content: WebContent(root: web), addons: folder.appending(path: "addons"))
+    let one = try file(".env", "hidden")
+    let two = try file("two.txt", "seen")
+    model.add([one.url, two.url], job: .compress)
+    model.actionID = "mac-zip"
+    model.start()
+    try await settle(model)
+    guard case .done(let zipped) = model.queue.jobs.first?.state else { return XCTFail("no zip") }
+    model.clear()
+    model.add(zipped.files, job: .unlock)
+    model.actionID = "unlock-zip"
+    model.start()
+    try await settle(model)
+    guard case .done(let opened) = model.queue.jobs.first?.state else { return XCTFail("not opened") }
+    XCTAssertEqual(opened.files.count, 1, "\(opened.files)")
+    XCTAssertTrue(Contents.covers(opened.files, [one.url, two.url]))
+  }
+
   func testDrawsTheFilesWindow() async throws {
     let web = try XCTUnwrap(Bundle.main.url(forResource: "dist", withExtension: nil))
     let model = FilesModel(content: WebContent(root: web), addons: folder)
