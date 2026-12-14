@@ -132,6 +132,7 @@ test('keeps line breaks in a cell that is edited', async ({ page }) => {
   const cell = page.getByRole('textbox', { name: 'Row 2, column 1' });
   await cell.press('End');
   await cell.pressSequentially('!');
-  await expect(cell).toHaveValue(/one\ntwo/);
+  // Where "End" lands depends on the system; the line break must survive either way.
+  await expect(cell).toHaveValue(/one!?\ntwo!?/);
   await expect(cell).toHaveValue(/!/);
 });
