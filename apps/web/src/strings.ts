@@ -202,7 +202,6 @@ export const fixJsonStrings = {
   safe: 'Safe',
   guess: 'Guess',
   lineNumber: (n: number) => `line ${n}`,
-  startOnly: 'Only the start is shown. Copy and Download include all of it.',
   search: 'Search keys and values',
   fold: 'Open or close',
   copyPath: 'Copy path',

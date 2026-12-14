@@ -6,6 +6,7 @@ import type { Job } from '../engine/engine.worker.ts';
 import { useJob } from '../engine/useJob.ts';
 import { logExample, strings, logStrings as words } from '../strings.ts';
 import { InputPane } from './InputPane.tsx';
+import { LongText } from './LongText.tsx';
 import { PaneTabs, type Shown } from './PaneTabs.tsx';
 import { CopyButton, copyOrSelect, Head, QuietButton, ResultPane } from './parts.tsx';
 import { Suggestions } from './Suggestions.tsx';
@@ -177,7 +178,7 @@ export function LogTrim({ active, carried, onNotice, onSend }: ToolProps) {
             </>
           }
         >
-          {out && <div className="out">{out.text.slice(0, 100_000)}</div>}
+          {out && <LongText text={out.text} />}
         </ResultPane>
       </div>
     </>
