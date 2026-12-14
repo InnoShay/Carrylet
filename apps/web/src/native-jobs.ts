@@ -26,13 +26,7 @@ async function run({ id, files, settings }: JobSpec) {
       return { file: new File([await answer.blob()], name), kind, locked };
     }),
   );
-  const outcome = await runJob(
-    id,
-    sources,
-    settings,
-    new AbortController().signal,
-    tell,
-  );
+  const outcome = await runJob(id, sources, settings, new AbortController().signal, tell);
   made = outcome.outputs.map(({ blob }) => blob);
   return {
     outputs: outcome.outputs.map(({ name, blob }) => ({ name, size: blob.size })),
