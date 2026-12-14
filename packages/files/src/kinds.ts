@@ -91,10 +91,6 @@ export const isPicture = (kind: Kind): boolean =>
 export const isLockedPdf = (bytes: Uint8Array): boolean =>
   new TextDecoder('latin1').decode(bytes).includes('/Encrypt');
 
-/** The first entry of a zip says in its header whether it is encrypted. */
-export const isLockedZip = (head: Uint8Array): boolean =>
-  head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && ((head[6] ?? 0) & 1) === 1;
-
 /** How a camera says a JPG should be turned. 1 means as it is stored. */
 export function jpegTurn(bytes: Uint8Array): number {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

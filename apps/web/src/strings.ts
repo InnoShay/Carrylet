@@ -444,6 +444,7 @@ export const fileStrings = {
   forget: 'If you forget this password, nobody can open the file.',
   password: 'Password',
   again: 'Password again',
+  emptyPassword: 'Leave it empty if the file opens without one.',
   strength: (word: string) => `This password is ${word}.`,
   go: 'Start',
   working: 'Working',

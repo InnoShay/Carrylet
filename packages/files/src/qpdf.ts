@@ -51,10 +51,16 @@ async function run(
   );
 }
 
-export const lockPdf = (wasm: string, pdf: Uint8Array, password: string) =>
+/** `opening` is what a reader must type; it differs from the owner's only in tests. */
+export const lockPdf = (
+  wasm: string,
+  pdf: Uint8Array,
+  password: string,
+  opening = password,
+) =>
   run(wasm, pdf, [
     '--encrypt',
-    `--user-password=${password}`,
+    `--user-password=${opening}`,
     `--owner-password=${password}`,
     '--bits=256',
     '--',

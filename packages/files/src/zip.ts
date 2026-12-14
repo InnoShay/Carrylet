@@ -11,9 +11,16 @@ export interface Limits {
   bytes: number;
   /** How many times bigger than its packed size a large entry may be. */
   ratio: number;
+  /** What counts as large. Plain logs pack very tightly, so small ones are let through. */
+  large: number;
 }
 
-export const LIMITS: Limits = { files: 2000, bytes: 1024 ** 3, ratio: 200 };
+export const LIMITS: Limits = {
+  files: 2000,
+  bytes: 1024 ** 3,
+  ratio: 200,
+  large: 200 * 1024 ** 2,
+};
 
 /** With a password the entries are AES-256. The old ZipCrypto method is never used. */
 export async function makeZip(
@@ -30,6 +37,19 @@ export async function makeZip(
     await writer.add(name, new BlobReader(blob), signal ? { signal } : {});
   }
   return writer.close();
+}
+
+/** True when any file inside needs a password, wherever it sits in the list. */
+export async function hasPassword(archive: Blob): Promise<boolean> {
+  const reader = new ZipReader(new BlobReader(archive), { useWebWorkers: false });
+  try {
+    return (await reader.getEntries()).some((entry) => entry.encrypted);
+  } catch {
+    // A damaged zip says so when it is opened.
+    return false;
+  } finally {
+    await reader.close().catch(() => {});
+  }
 }
 
 const OUTSIDE = 'This zip tries to write outside its folder, so it was refused.';
@@ -56,7 +76,7 @@ export async function openZip(
       }
       total += entry.uncompressedSize;
       const swollen =
-        entry.uncompressedSize > 10 * 1024 ** 2 &&
+        entry.uncompressedSize > limits.large &&
         entry.uncompressedSize > entry.compressedSize * limits.ratio;
       if (total > limits.bytes || swollen) {
         throw new FileProblem('This zip unpacks into far too much, so it was refused.');
