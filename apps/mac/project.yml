@@ -6,6 +6,9 @@ options:
 packages:
   CarryletCore:
     path: Core
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -13,6 +16,9 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
+    # Set by the release script. Empty means this build cannot be updated.
+    SPARKLE_PUBLIC_ED_KEY: ""
+    PUBLIC_SITE_URL: "https://carrylet.luckyjournals.workers.dev"
     DEAD_CODE_STRIPPING: YES
 targets:
   Carrylet:
@@ -27,6 +33,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: CarryletCore
+      - package: Sparkle
     info:
       path: build/Info.plist
       properties:
@@ -34,10 +41,17 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        CarryletSite: $(PUBLIC_SITE_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        SUFeedURL: https://github.com/InnoShay/Carrylet/releases/latest/download/appcast.xml
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
+        SUAutomaticallyUpdate: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.carrylet.mac
         ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Carrylet.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   CarryletTests:
     type: bundle.unit-test

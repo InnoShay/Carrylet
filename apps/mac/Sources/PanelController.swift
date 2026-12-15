@@ -5,9 +5,9 @@ import SwiftUI
 /// Catches the pointer and dragged files at the top of the screen.
 final class HotspotView: NSView {
   var onPointer: (Bool) -> Void = { _ in }
-  var onDrag: (URL?, CGFloat) -> Void = { _, _ in }
+  var onDrag: ([URL], NSPoint) -> Void = { _, _ in }
   var onDragOut: () -> Void = {}
-  var onDrop: (URL, CGFloat) -> Bool = { _, _ in false }
+  var onDrop: ([URL], NSPoint) -> Bool = { _, _ in false }
 
   override init(frame: NSRect) {
     super.init(frame: frame)
@@ -26,24 +26,26 @@ final class HotspotView: NSView {
   override func mouseEntered(with event: NSEvent) { onPointer(true) }
   override func mouseExited(with event: NSEvent) { onPointer(false) }
 
-  private func file(_ info: any NSDraggingInfo) -> URL? {
-    info.draggingPasteboard.readObjects(forClasses: [NSURL.self])?.first as? URL
+  private func files(_ info: any NSDraggingInfo) -> [URL] {
+    let found = info.draggingPasteboard.readObjects(
+      forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+    return found as? [URL] ?? []
   }
 
   override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    onDrag(file(sender), sender.draggingLocation.x)
+    onDrag(files(sender), sender.draggingLocation)
     return .copy
   }
 
   override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    onDrag(file(sender), sender.draggingLocation.x)
+    onDrag(files(sender), sender.draggingLocation)
     return .copy
   }
 
   override func draggingExited(_ sender: (any NSDraggingInfo)?) { onDragOut() }
 
   override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-    file(sender).map { onDrop($0, sender.draggingLocation.x) } ?? false
+    onDrop(files(sender), sender.draggingLocation)
   }
 }
 
@@ -59,12 +61,20 @@ final class PanelController {
   private var dragging = false
   /// The padding either side of the tiles.
   private let inset: CGFloat = 24
+  private var resting: Task<Void, Never>?
+  private var picked: [PickedFile] = []
+  private var jobOrder = FileJob.allCases
+  private var switchedOff: Set<String> = []
 
   var onOpenTool: (Tool, String?, NSScreen?) -> Void = { _, _, _ in }
   var onSettings: () -> Void = {}
   var onCollect: () -> Void = {}
   var onShelf: () -> Void = {}
   var onAddPicture: (URL) -> Void = { _ in }
+  var onFiles: ([URL], FileJob?) -> Void = { _, _ in }
+  var onRun: (FileAction, [PickedFile]) -> Void = { _, _ in }
+  var onOpened: () -> Void = {}
+  var onDropped: () -> Void = {}
 
   init(clipboard: ClipboardService) {
     self.clipboard = clipboard
@@ -95,6 +105,10 @@ final class PanelController {
       hover.held = model.pinned
     }
     model.onCollect = { [weak self] in self?.onCollect() }
+    model.onFiles = { [weak self] in
+      self?.send(.dismiss)
+      self?.onFiles([], nil)
+    }
     model.onShelf = { [weak self] in
       self?.send(.dismiss)
       self?.onShelf()
@@ -106,12 +120,12 @@ final class PanelController {
     hotspot.onPointer = { [weak self] inside in
       self?.send(inside ? .pointerIn : .pointerOut)
     }
-    hotspot.onDrag = { [weak self] file, x in self?.drag(file, x) }
+    hotspot.onDrag = { [weak self] files, point in self?.drag(files, point) }
     hotspot.onDragOut = { [weak self] in
-      self?.dragging = false
+      self?.endDrag()
       self?.send(.dragOut)
     }
-    hotspot.onDrop = { [weak self] file, x in self?.drop(file, x) ?? false }
+    hotspot.onDrop = { [weak self] files, point in self?.drop(files, point) ?? false }
   }
 
   func start(_ settings: AppSettings) {
@@ -145,6 +159,8 @@ final class PanelController {
   func apply(_ settings: AppSettings) {
     hover.delay = settings.hoverDelay
     hover.hoverOpens = settings.hoverOpens
+    jobOrder = settings.jobOrder
+    switchedOff = settings.switchedOff
   }
 
   /// Keeps the panel's view of the shelf up to date.
@@ -161,7 +177,7 @@ final class PanelController {
 
   private func key(_ code: UInt16, command: Bool, characters: String) -> Bool {
     guard model.state == .open else { return false }
-    let tools = model.tools
+    let tools = Tool.allCases
     switch code {
     case 53: send(.dismiss)
     case 123: model.selected = (model.selected + tools.count - 1) % tools.count
@@ -197,50 +213,92 @@ final class PanelController {
     onOpenTool(tool, text, screen)
   }
 
-  private func drag(_ file: URL?, _ x: CGFloat) {
-    model.dragTools = file.map(DroppedFile.tools) ?? []
-    if let file, DroppedFile.isPicture(file) {
-      model.dragTitle = "Drop to add it to the shelf"
-    } else {
-      model.dragTitle = model.dragTools.isEmpty ? "Carrylet cannot open this file yet" : "Drop on a tool"
-    }
-    model.selected = tile(x) ?? -1
+  private func drag(_ files: [URL], _ point: NSPoint) {
     if !dragging {
       dragging = true
+      picked = files.map { PickedFile($0) }
+      model.dragTiles = PanelTile.tiles(for: picked, order: jobOrder)
+      model.dragTitle = model.dragTiles.isEmpty ? "We can't read this kind of file yet" : "Drop on a tile"
+      model.selected = -1
       send(.dragIn)
     }
+    if !model.choices.isEmpty, point.y < inset + PanelLayout.choicesHeight {
+      model.choice = slot(point.x, of: model.choices.count) ?? -1
+      return
+    }
+    model.choice = -1
+    let over = model.state == .drag ? slot(point.x, of: model.dragTiles.count) ?? -1 : -1
+    guard over != model.selected else { return }
+    model.selected = over
+    showChoices([])
+    resting?.cancel()
+    guard model.dragTiles.indices.contains(over), let job = model.dragTiles[over].job,
+      job == .convert || job == .compress || job == .merge
+    else { return }
+    // A short rest on a tile opens what it can do.
+    resting = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(0.6))
+      guard let self, !Task.isCancelled else { return }
+      showChoices(
+        Array(
+          FileAction.offers(job, for: picked, switchedOff: switchedOff)
+            .filter { $0.engine != .pandoc }.prefix(5)))
+    }
   }
 
-  private func tile(_ x: CGFloat) -> Int? {
-    guard model.state == .drag else { return nil }
-    return PanelLayout.tile(
-      at: x - inset, width: hotspot.bounds.width - inset * 2, count: model.dragTools.count)
+  private func showChoices(_ choices: [FileAction]) {
+    guard choices != model.choices else { return }
+    model.choices = choices
+    model.choice = -1
+    position()
   }
 
-  private func drop(_ file: URL, _ x: CGFloat) -> Bool {
+  private func slot(_ x: CGFloat, of count: Int) -> Int? {
+    PanelLayout.tile(at: x - inset, width: hotspot.bounds.width - inset * 2, count: count)
+  }
+
+  private func endDrag() {
     dragging = false
-    if DroppedFile.isPicture(file) {
-      onAddPicture(file)
+    resting?.cancel()
+    showChoices([])
+  }
+
+  private func drop(_ files: [URL], _ point: NSPoint) -> Bool {
+    let tiles = model.dragTiles
+    let choice = point.y < inset + PanelLayout.choicesHeight && model.choices.indices.contains(model.choice)
+      ? model.choices[model.choice] : nil
+    let over = slot(point.x, of: tiles.count)
+    let dropped = picked
+    endDrag()
+    if !files.isEmpty { onDropped() }
+    if let choice {
       send(.dismiss)
+      onRun(choice, dropped)
       return true
     }
-    let tools = DroppedFile.tools(for: file)
-    guard let first = tools.first else {
+    guard let tile = over.map({ tiles[$0] }) ?? tiles.first, let first = files.first else {
       send(.dismiss)
       return false
     }
-    let tool = tile(x).map { tools[$0] } ?? first
-    do {
-      let text = try DroppedFile.text(of: file)
-      model.text = text
-      open(tool)
-      return true
-    } catch {
-      model.message =
-        error as? DroppedFile.Problem == .tooBig
-        ? "That file is over 5 MB." : "That file could not be read as text."
-      return false
+    switch tile {
+    case .shelf:
+      files.forEach(onAddPicture)
+      send(.dismiss)
+    case .job, .unzip:
+      send(.dismiss)
+      onFiles(files, tile.job)
+    case .tool(let tool):
+      do {
+        model.text = try DroppedFile.text(of: first)
+        open(tool)
+      } catch {
+        model.message =
+          error as? DroppedFile.Problem == .tooBig
+          ? "That file is over 5 MB." : "That file could not be read as text."
+        return false
+      }
     }
+    return true
   }
 
   private func send(_ event: Hover.Event) {
@@ -270,6 +328,7 @@ final class PanelController {
       model.selected = 0
     } else {
       model.clipboard = clipboard.kind
+      if state == .open { onOpened() }
     }
     position()
   }
@@ -287,6 +346,8 @@ final class PanelController {
     model.safeTop = shape.safeTop
     model.hasNotch = shape.hasNotch
     window.setFrame(
-      PanelLayout.frame(model.state, on: shape, collecting: model.collected != nil), display: true)
+      PanelLayout.frame(
+        model.state, on: shape, collecting: model.collected != nil, choosing: !model.choices.isEmpty),
+      display: true)
   }
 }

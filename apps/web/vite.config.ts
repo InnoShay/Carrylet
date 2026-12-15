@@ -18,6 +18,8 @@ const SCREENS: Record<string, string[]> = {
   'file-tools': ['Workspace', 'FileTools'],
   settings: ['Settings'],
   privacy: [],
+  download: [],
+  extension: [],
   changelog: [],
 };
 
@@ -110,6 +112,8 @@ export default defineConfig({
   build: {
     license: { fileName: 'licences.json' },
     rolldownOptions: {
+      // The second page is only for the Mac app, which loads it out of sight.
+      input: ['index.html', 'native-jobs.html'],
       output: {
         chunkFileNames: ({ moduleIds }) =>
           moduleIds.some((id) => HEAVY.test(id))

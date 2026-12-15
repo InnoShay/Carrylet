@@ -25,6 +25,9 @@ public struct Shortcut: Codable, Equatable, Sendable {
   /// Control Option S.
   public static let collect = Shortcut(keyCode: 1, key: "S", control: true, option: true)
 
+  /// Control Option C.
+  public static let files = Shortcut(keyCode: 8, key: "C", control: true, option: true)
+
   /// Control Option A.
   public static let capture = Shortcut(keyCode: 0, key: "A", control: true, option: true)
 

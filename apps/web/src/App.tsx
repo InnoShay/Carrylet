@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Changelog, Home, Privacy } from './pages/Content.tsx';
 import { Frame } from './pages/Frame.tsx';
+import { Download, Extension } from './pages/Get.tsx';
 import { HOME, INFO_ROUTES, type InfoName } from './routes.ts';
 
 const Workspace = lazy(async () => ({
@@ -17,6 +18,8 @@ const BODIES: Record<InfoName, () => React.ReactNode> = {
     </Suspense>
   ),
   privacy: () => <Privacy />,
+  download: () => <Download />,
+  extension: () => <Extension />,
   changelog: () => <Changelog />,
 };
 

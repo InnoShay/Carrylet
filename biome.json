@@ -8,7 +8,9 @@
       "*.json",
       "*.ts",
       "!**/dist",
-      "!**/.wrangler"
+      "!**/.wrangler",
+      "!**/.build",
+      "!apps/mac/build"
     ]
   },
   "formatter": {

@@ -52,6 +52,16 @@ describe('addBundled', () => {
     ).toMatchObject([{ name: 'argparse', licence: 'PSF-2.0' }]);
   });
 
+  it('leaves out the Node drawing library, whichever machine installed it', () => {
+    const listed = readPackages({
+      MIT: [
+        { name: '@napi-rs/canvas', versions: ['1.2.1'] },
+        { name: '@napi-rs/canvas-linux-x64-gnu', versions: ['1.2.1'] },
+      ],
+    });
+    expect(addBundled(listed, [])).toEqual([]);
+  });
+
   it('refuses a bundle list in an unexpected shape', () => {
     expect(() => addBundled([], { name: 'zed' })).toThrow();
   });

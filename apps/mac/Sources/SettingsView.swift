@@ -56,22 +56,27 @@ struct SettingsView: View {
         )
         .font(.caption).foregroundStyle(.secondary)
       }
+      FileToolSettings(model: model)
       Section("General") {
         Toggle(
           "Start at login",
           isOn: Binding(get: { model.startsAtLogin }, set: { model.setStartsAtLogin($0) }))
         Toggle("Show an icon in the Dock", isOn: binding(\.showDockIcon))
+        Toggle("Send anonymous counts", isOn: binding(\.countsEnabled))
         HStack {
           Button("Export settings…") { model.export() }
           Button("Import settings…") { model.importFile() }
         }
+      }
+      Section("Privacy") {
+        Button("Remove all Carrylet data…") { model.removeEverything() }
       }
       Section("About") {
         LabeledContent(
           "Version",
           value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             ?? "")
-        Text("Text you work on stays on this Mac. Nothing is counted or sent.")
+        Text("What you work on stays on this Mac. The network is used only for updates, add-ons and counts.")
         if let source = URL(string: "https://github.com/InnoShay/Carrylet") {
           Link("Source code and licences", destination: source)
         }
@@ -116,5 +121,101 @@ struct ShortcutRecorder: View {
   private func stop() {
     if let monitor { NSEvent.removeMonitor(monitor) }
     monitor = nil
+  }
+}
+
+private struct FileToolSettings: View {
+  let model: SettingsModel
+  @State private var listing = false
+
+  private func binding<Value>(_ path: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
+    Binding(
+      get: { model.settings[keyPath: path] },
+      set: { value in model.change { $0[keyPath: path] = value } })
+  }
+
+  var body: some View {
+    Section("File Tools") {
+      LabeledContent("Use the copied file") { ShortcutRecorder(shortcut: binding(\.filesShortcut)) }
+      Picker("Compress", selection: binding(\.compression)) {
+        Text("Light").tag(Level.light)
+        Text("Balanced").tag(Level.balanced)
+        Text("Small").tag(Level.small)
+      }
+      Picker("Lock with", selection: binding(\.lockKind)) {
+        Text("Disk image").tag("mac-lock-dmg")
+        Text("Zip").tag("lock-zip")
+      }
+      LabeledContent("Save results") {
+        Text(model.settings.saveFolder ?? "Beside the original").lineLimit(1).truncationMode(.middle)
+        Button("Choose…") { model.chooseSaveFolder() }
+        if model.settings.saveFolder != nil {
+          Button("Beside the original") { model.change { $0.saveFolder = nil } }
+        }
+      }
+      ForEach(Array(model.settings.jobOrder.enumerated()), id: \.element) { index, job in
+        LabeledContent("Tile \(index + 1): \(job.title)") {
+          Button {
+            model.change { $0.jobOrder.swapAt(index, index - 1) }
+          } label: {
+            Image(systemName: "arrow.up")
+          }
+          .disabled(index == 0)
+          .accessibilityLabel("Move \(job.title) earlier")
+        }
+      }
+      LabeledContent("Conversions") {
+        Button("Choose which show…") { listing = true }
+      }
+      if let pandoc = Addon.pandoc {
+        LabeledContent("Document add-on (Pandoc \(pandoc.version))") {
+          if model.hasPandoc {
+            Button("Remove") { model.removeAddon(pandoc) }
+          } else {
+            Text("Downloaded when first needed")
+          }
+        }
+      }
+    }
+    .sheet(isPresented: $listing) { ConversionList(model: model) }
+  }
+}
+
+private struct ConversionList: View {
+  let model: SettingsModel
+  @State private var search = ""
+  @Environment(\.dismiss) private var dismiss
+
+  private var shown: [FileAction] {
+    FileAction.all.filter { search.isEmpty || $0.longTitle.localizedCaseInsensitiveContains(search) }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading) {
+      TextField("Search", text: $search)
+      List(shown) { action in
+        Toggle(
+          isOn: Binding(
+            get: { !model.settings.switchedOff.contains(action.id) },
+            set: { on in
+              model.change {
+                if on { $0.switchedOff.remove(action.id) } else { $0.switchedOff.insert(action.id) }
+              }
+            })
+        ) {
+          Text(action.longTitle)
+          Text(
+            action.label.rawValue
+              + (action.engine == .pandoc ? " · needs the document add-on" : "")
+              + (action.engine == .office ? " · needs LibreOffice" : ""))
+        }
+      }
+      HStack {
+        Spacer()
+        Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+      }
+    }
+    .padding()
+    .frame(width: 520, height: 520)
   }
 }

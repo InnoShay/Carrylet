@@ -11,8 +11,6 @@ Written by `pnpm run licences`.
 | @jsquash/avif | 2.1.1 | Apache-2.0 | https://github.com/jamsinclair/jSquash#readme |
 | @jsquash/webp | 1.5.0 | Apache-2.0 | https://github.com/jamsinclair/jSquash#readme |
 | @mediabunny/mp3-encoder | 1.66.3 | MPL-2.0 | https://mediabunny.dev/guide/extensions/mp3-encoder |
-| @napi-rs/canvas | 1.2.1 | MIT | https://github.com/Brooooooklyn/canvas#readme |
-| @napi-rs/canvas-darwin-arm64 | 1.2.1 | MIT | https://github.com/Brooooooklyn/canvas#readme |
 | @neondatabase/serverless | 1.2.2 | MIT | https://neon.com |
 | @neslinesli93/qpdf-wasm | 0.3.1 | ISC | https://github.com/neslinesli93/qpdf-wasm |
 | @noble/hashes | 2.5.0 | MIT | https://paulmillr.com/noble/ |
@@ -77,3 +75,7 @@ Written by `pnpm run licences`.
 
 `@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),
 shipped as a separate file that loads only when an MP3 is made.
+
+## Mac app
+
+Sparkle 2.10.1 (MIT, https://github.com/sparkle-project/Sparkle) installs updates.

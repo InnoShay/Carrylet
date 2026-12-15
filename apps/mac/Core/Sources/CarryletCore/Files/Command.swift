@@ -1,0 +1,51 @@
+import Foundation
+
+/// Runs one of the system's own programs. A secret only ever goes in on standard input.
+enum Command {
+  static func run(
+    _ program: String, _ arguments: [String], input: Data? = nil, in folder: URL? = nil
+  ) async throws {
+    let process = Process()
+    process.executableURL = URL(filePath: program)
+    process.arguments = arguments
+    if let folder { process.currentDirectoryURL = folder }
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    let pipe = Pipe()
+    process.standardInput = pipe
+
+    let box = ProcessBox(process)
+    try await withTaskCancellationHandler {
+      try Task.checkCancellation()
+      try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+        process.terminationHandler = { finished in
+          if finished.terminationStatus == 0 {
+            done.resume()
+          } else {
+            done.resume(throwing: FileFailure("This file could not be done."))
+          }
+        }
+        do {
+          try process.run()
+          if let input { try? pipe.fileHandleForWriting.write(contentsOf: input) }
+          try? pipe.fileHandleForWriting.close()
+        } catch {
+          process.terminationHandler = nil
+          done.resume(throwing: error)
+        }
+      }
+    } onCancel: {
+      box.stop()
+    }
+    try Task.checkCancellation()
+  }
+}
+
+/// `Process` is safe to stop from any thread.
+private final class ProcessBox: @unchecked Sendable {
+  private let process: Process
+  init(_ process: Process) { self.process = process }
+  func stop() {
+    if process.isRunning { process.terminate() }
+  }
+}

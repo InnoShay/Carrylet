@@ -115,7 +115,7 @@ final class PanelViewTests: XCTestCase {
     model.safeTop = 32
     model.hasNotch = true
     model.clipboard = .text
-    model.dragTools = DroppedFile.tools(for: URL(fileURLWithPath: "/a.json"))
+    model.dragTiles = PanelTile.tiles(for: [PickedFile(URL(fileURLWithPath: "/a.json"))])
     let folder = URL(
       fileURLWithPath: ProcessInfo.processInfo.environment["SHOTS"] ?? NSTemporaryDirectory())
     for (state, size) in [

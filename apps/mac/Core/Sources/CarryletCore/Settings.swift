@@ -18,6 +18,16 @@ public struct AppSettings: Codable, Equatable, Sendable {
   public var recentCount = 10
   public var exportFormat = ExportFormat.files
   public var captureShortcut = Shortcut.capture
+  public var filesShortcut = Shortcut.files
+  public var compression = Level.balanced
+  public var lockKind = "mac-lock-dmg"
+  /// Results go beside the original unless a folder is chosen.
+  public var saveFolder: String?
+  public var jobOrder = FileJob.allCases
+  public var switchedOff: Set<String> = []
+  public var countsEnabled = true
+  /// Nothing is counted until setup, which shows the switch, has been passed.
+  public var setupDone = false
 
   public init() {}
 
@@ -45,6 +55,22 @@ public struct AppSettings: Codable, Equatable, Sendable {
     if let shortcut = try? values.decode(Shortcut.self, forKey: .captureShortcut), shortcut.isUsable {
       captureShortcut = shortcut
     }
+    if let shortcut = try? values.decode(Shortcut.self, forKey: .filesShortcut), shortcut.isUsable {
+      filesShortcut = shortcut
+    }
+    compression = (try? values.decode(Level.self, forKey: .compression)) ?? compression
+    if let kind = try? values.decode(String.self, forKey: .lockKind),
+      ["mac-lock-dmg", "lock-zip"].contains(kind)
+    {
+      lockKind = kind
+    }
+    saveFolder = try? values.decode(String.self, forKey: .saveFolder)
+    if let order = try? values.decode([FileJob].self, forKey: .jobOrder), Set(order).count == FileJob.allCases.count {
+      jobOrder = order
+    }
+    switchedOff = (try? values.decode(Set<String>.self, forKey: .switchedOff)) ?? switchedOff
+    countsEnabled = (try? values.decode(Bool.self, forKey: .countsEnabled)) ?? countsEnabled
+    setupDone = (try? values.decode(Bool.self, forKey: .setupDone)) ?? setupDone
   }
 }
 

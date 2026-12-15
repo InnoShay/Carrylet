@@ -1,0 +1,56 @@
+name: Release files
+
+# Builds and signs on a version tag and keeps the files. It creates no release:
+# the owner downloads them, checks them and publishes by hand.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: brew install xcodegen
+      - name: Load the signing certificate
+        env:
+          CERT: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          test -n "$CERT" || { echo "Add the MAC_CERT_P12_BASE64 secret first."; exit 1; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          once="$(openssl rand -hex 24)"
+          security create-keychain -p "$once" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$once" "$keychain"
+          printf '%s' "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$once" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+      - name: Build, sign and package
+        env:
+          SIGNING_IDENTITY: ${{ vars.SIGNING_IDENTITY }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test -n "$SIGNING_IDENTITY" || { echo "Add the SIGNING_IDENTITY variable first."; exit 1; }
+          VERSION="${TAG#v}" ./scripts/release.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: carrylet-release
+          path: dist-release/
+          if-no-files-found: error

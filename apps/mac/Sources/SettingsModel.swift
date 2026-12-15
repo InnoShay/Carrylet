@@ -10,10 +10,12 @@ final class SettingsModel {
   private(set) var startsAtLogin = SMAppService.mainApp.status == .enabled
   var message = ""
   private let store: SettingsStore
+  private let addons: URL
   var onChange: (AppSettings) -> Void = { _ in }
 
   init(store: SettingsStore) {
     self.store = store
+    addons = store.file.deletingLastPathComponent().appending(path: "addons")
     settings = store.load()
   }
 
@@ -51,6 +53,56 @@ final class SettingsModel {
     NSApp.activate()
     guard panel.runModal() == .OK, let folder = panel.url else { return }
     change { $0.screenshotFolder = folder.path }
+  }
+
+  var hasPandoc: Bool {
+    access(keyPath: \.message)
+    return Addon.pandoc?.installed(in: addons) != nil
+  }
+
+  func addPandoc() async throws {
+    _ = try await FilesModel.fetch(Addon.pandoc, into: addons)
+    message = "Added."
+  }
+
+  /// Asks first. The app closes afterwards, ready to be dragged to the Trash.
+  func removeEverything() {
+    let alert = NSAlert()
+    alert.messageText = "Remove all Carrylet data?"
+    alert.informativeText =
+      "Settings, the shelf list, add-ons, passwords saved by Carrylet and the login item are removed. "
+      + "Your screenshots and files stay. Without its saved password a locked file cannot be opened."
+    alert.addButton(withTitle: "Cancel")
+    alert.addButton(withTitle: "Remove all")
+    NSApp.activate()
+    guard alert.runModal() == .alertSecondButtonReturn else { return }
+    do {
+      if startsAtLogin { try SMAppService.mainApp.unregister() }
+      try Installer.removeData(
+        folder: store.file.deletingLastPathComponent(), keychainService: "Carrylet locked files")
+      NSApp.terminate(nil)
+    } catch {
+      message = "Some data could not be removed."
+    }
+  }
+
+  func removeAddon(_ addon: Addon) {
+    do {
+      try FileManager.default.removeItem(at: addons.appending(path: "\(addon.id)-\(addon.version)"))
+      message = "Removed."
+    } catch {
+      message = "The add-on could not be removed."
+    }
+  }
+
+  func chooseSaveFolder() {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    NSApp.activate()
+    guard panel.runModal() == .OK, let folder = panel.url else { return }
+    change { $0.saveFolder = folder.path }
   }
 
   func export() {
