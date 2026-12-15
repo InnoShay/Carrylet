@@ -903,6 +903,15 @@ mark {
   }
   .dock {
     bottom: 12px;
+    gap: 4px;
+    padding-inline: 8px;
+    width: max-content;
+    max-width: calc(100vw - 12px);
+  }
+  /* The buttons share the width, so that every tool stays on the screen. */
+  .dock a {
+    flex: 0 1 48px;
+    min-width: 24px;
   }
 }
 /* Little height, as on a phone on its side or a zoomed page: nothing floats over the text. */
@@ -1180,4 +1189,73 @@ kbd {
   margin: 8px 12px;
   min-height: 6rem;
   font-family: var(--f-mono);
+}
+
+/* Screenshot Shelf */
+.shelf {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.shelf-sets,
+.shelf-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.shelf-export {
+  flex-direction: column;
+  align-items: stretch;
+}
+.shelf-sets label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mist);
+}
+.shelf-sets :is(select, input),
+.shelf-list input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.shelf-empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--mist);
+}
+.shelf-list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  margin: 0;
+  padding: 0 16px 16px;
+  list-style: none;
+}
+.shelf-list li {
+  display: grid;
+  gap: 8px;
+}
+.shelf-list img {
+  width: 100%;
+  height: 140px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.shelf-actions {
+  display: flex;
+  justify-content: space-between;
 }

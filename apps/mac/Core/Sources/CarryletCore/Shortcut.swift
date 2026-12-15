@@ -22,6 +22,12 @@ public struct Shortcut: Codable, Equatable, Sendable {
   /// Control Option V.
   public static let openPanel = Shortcut(keyCode: 9, key: "V", control: true, option: true)
 
+  /// Control Option S.
+  public static let collect = Shortcut(keyCode: 1, key: "S", control: true, option: true)
+
+  /// Control Option A.
+  public static let capture = Shortcut(keyCode: 0, key: "A", control: true, option: true)
+
   /// Shift alone would take a letter away from typing everywhere.
   public var isUsable: Bool { (control || option || command) && !key.isEmpty }
 

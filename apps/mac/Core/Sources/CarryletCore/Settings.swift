@@ -9,6 +9,15 @@ public struct AppSettings: Codable, Equatable, Sendable {
   public var hoverDelay = 0.25
   public var showDockIcon = false
   public var openShortcut = Shortcut.openPanel
+  public var collectShortcut = Shortcut.collect
+  /// Nothing is watched until the person has chosen the folder.
+  public var screenshotFolder: String?
+  public var copyScreenshots = true
+  public var numberStamps = false
+  public var copyOnFinish = true
+  public var recentCount = 10
+  public var exportFormat = ExportFormat.files
+  public var captureShortcut = Shortcut.capture
 
   public init() {}
 
@@ -21,6 +30,20 @@ public struct AppSettings: Codable, Equatable, Sendable {
     hoverDelay = min(max(delay, Self.delays.lowerBound), Self.delays.upperBound)
     if let shortcut = try? values.decode(Shortcut.self, forKey: .openShortcut), shortcut.isUsable {
       openShortcut = shortcut
+    }
+    if let shortcut = try? values.decode(Shortcut.self, forKey: .collectShortcut), shortcut.isUsable {
+      collectShortcut = shortcut
+    }
+    screenshotFolder = try? values.decode(String.self, forKey: .screenshotFolder)
+    copyScreenshots = (try? values.decode(Bool.self, forKey: .copyScreenshots)) ?? copyScreenshots
+    numberStamps = (try? values.decode(Bool.self, forKey: .numberStamps)) ?? numberStamps
+    copyOnFinish = (try? values.decode(Bool.self, forKey: .copyOnFinish)) ?? copyOnFinish
+    if let count = try? values.decode(Int.self, forKey: .recentCount) {
+      recentCount = min(max(count, 1), 100)
+    }
+    exportFormat = (try? values.decode(ExportFormat.self, forKey: .exportFormat)) ?? exportFormat
+    if let shortcut = try? values.decode(Shortcut.self, forKey: .captureShortcut), shortcut.isUsable {
+      captureShortcut = shortcut
     }
   }
 }

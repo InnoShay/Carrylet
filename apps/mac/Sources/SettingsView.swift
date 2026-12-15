@@ -25,6 +25,37 @@ struct SettingsView: View {
         Text("VoiceOver also uses Control and Option. Choose other keys if you use it.")
           .font(.caption).foregroundStyle(.secondary)
       }
+      Section("Screenshots") {
+        LabeledContent("Folder") {
+          Text(model.settings.screenshotFolder ?? "Not chosen").lineLimit(1).truncationMode(.middle)
+          Button("Choose…") { model.chooseScreenshotFolder() }
+          if model.settings.screenshotFolder != nil {
+            Button("Stop watching") { model.change { $0.screenshotFolder = nil } }
+          }
+        }
+        Toggle("Copy each new screenshot", isOn: binding(\.copyScreenshots))
+        Toggle("Copy the whole set when you finish", isOn: binding(\.copyOnFinish))
+        Toggle("Number each picture when sending", isOn: binding(\.numberStamps))
+        Picker("Send a set as", selection: binding(\.exportFormat)) {
+          ForEach(ExportFormat.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        Picker("Recent shots to keep", selection: binding(\.recentCount)) {
+          ForEach([5, 10, 20, 50], id: \.self) { Text("\($0)").tag($0) }
+        }
+        LabeledContent("Capture an area") {
+          ShortcutRecorder(shortcut: binding(\.captureShortcut))
+        }
+        LabeledContent("Start or finish a set") {
+          ShortcutRecorder(shortcut: binding(\.collectShortcut))
+        }
+        Text(
+          "Copying a screenshot replaces what you copied before. While the small preview shows "
+            + "in the corner, macOS has not saved the file yet. You can turn the preview off in the "
+            + "Screenshot app, under Options, or use the capture keys above, which save at once. "
+            + "macOS will ask to let Carrylet record the screen."
+        )
+        .font(.caption).foregroundStyle(.secondary)
+      }
       Section("General") {
         Toggle(
           "Start at login",
@@ -48,7 +79,7 @@ struct SettingsView: View {
       if !model.message.isEmpty { Text(model.message) }
     }
     .formStyle(.grouped)
-    .frame(width: 520, height: 500)
+    .frame(width: 560, height: 640)
   }
 }
 

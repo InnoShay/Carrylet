@@ -45,6 +45,9 @@ const TOOLS = {
   'chat-card': lazy(async () => ({
     default: (await import('./tools/ChatCard.tsx')).ChatCard,
   })),
+  'screenshot-shelf': lazy(async () => ({
+    default: (await import('./tools/ScreenshotShelf.tsx')).ScreenshotShelf,
+  })),
 };
 
 const item = (id: ToolName, name: string, icon: DockItem['icon']) => ({
@@ -62,6 +65,7 @@ const ITEMS: (DockItem & { id: ToolName })[] = [
   item('table-mover', 'Table Mover', 'table'),
   item('log-trim', 'Log Trim', 'logs'),
   item('chat-card', 'Chat Card', 'card'),
+  item('screenshot-shelf', 'Screenshot Shelf', 'shots'),
 ];
 
 const COUNTED = {
@@ -72,6 +76,7 @@ const COUNTED = {
   'table-mover': 'tableMove',
   'log-trim': 'logTrim',
   'chat-card': 'chatCard',
+  'screenshot-shelf': 'shelf',
 } as const satisfies Record<ToolName, string>;
 
 interface InstallPrompt extends Event {

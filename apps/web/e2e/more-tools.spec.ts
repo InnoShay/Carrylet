@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { isProblem } from './problems.ts';
@@ -136,3 +137,99 @@ test('keeps line breaks in a cell that is edited', async ({ page }) => {
   await expect(cell).toHaveValue(/one!?\ntwo!?/);
   await expect(cell).toHaveValue(/!/);
 });
+
+const picture = readFileSync(new URL('../public/icons/icon-192.png', import.meta.url));
+const shots = (page: Page, count: number) =>
+  page.locator('input[type=file][accept="image/*"]').setInputFiles(
+    Array.from({ length: count }, (_, i) => ({
+      name: `${i}.png`,
+      mimeType: 'image/png',
+      buffer: picture,
+    })),
+  );
+const saved = async (page: Page, name: string) => {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name, exact: true }).click();
+  return (await download).suggestedFilename();
+};
+
+test('collects shots, reorders them with their captions and sends them as one', async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (isProblem(message)) problems.push(message.text());
+  });
+  await page.goto('/screenshot-shelf');
+  await page.getByRole('textbox', { name: 'Name of this set' }).fill('Login bug');
+  await shots(page, 3);
+  await expect(page.getByRole('img', { name: /^Picture \d$/ })).toHaveCount(3);
+  await page.getByRole('textbox', { name: 'Caption for picture 1' }).fill('first');
+  await page.getByRole('button', { name: 'Move picture 1 later' }).click();
+  await expect(page.getByRole('textbox', { name: 'Caption for picture 2' })).toHaveValue(
+    'first',
+  );
+  await page.getByRole('checkbox', { name: 'Number each picture' }).check();
+  expect(await saved(page, 'One tall image')).toBe('login-bug-01.png');
+  expect(await saved(page, 'Grid image')).toBe('login-bug-01.png');
+  expect(await saved(page, 'PDF')).toBe('login-bug.pdf');
+  expect(await saved(page, 'Zip')).toBe('login-bug.zip');
+  expect(problems).toEqual([]);
+});
+
+test('keeps a set only when asked, and deletes all of it', async ({ page }) => {
+  await page.goto('/screenshot-shelf');
+  await shots(page, 1);
+  await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Paste a screenshot')).toBeVisible();
+
+  await shots(page, 2);
+  await page.getByRole('checkbox', { name: 'Keep these sets on this device' }).check();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(page.getByRole('img', { name: /^Picture \d$/ })).toHaveCount(2);
+
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('button', { name: 'Delete all' }).click();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(page.getByText('Paste a screenshot')).toBeVisible();
+});
+
+test('refuses a file that is not a picture', async ({ page }) => {
+  await page.goto('/screenshot-shelf');
+  await page.locator('input[type=file][accept="image/*"]').setInputFiles({
+    name: 'a.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('not a picture'),
+  });
+  await expect(page.locator('.toast')).toContainText('Only pictures');
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the shelf passes the accessibility checks in ${scheme} and fits a phone`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.goto('/screenshot-shelf');
+    await shots(page, 2);
+    await expect(page.getByRole('img', { name: 'Picture 2' })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    // The bottom bar is fixed, so it can hang off the screen without any scrolling.
+    for (const link of await page
+      .getByRole('navigation', { name: 'Tools' })
+      .getByRole('link')
+      .all()) {
+      const box = await link.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
+    }
+  });
+}

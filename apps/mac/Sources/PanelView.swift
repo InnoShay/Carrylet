@@ -19,12 +19,57 @@ struct PanelView: View {
   }
 
   @ViewBuilder private var closed: some View {
-    if model.hasNotch {
+    if let count = model.collected {
+      collecting(count)
+    } else if model.hasNotch {
       // Nothing is drawn over the camera housing; this only catches the pointer.
       Color.black.opacity(0.001)
     } else {
       Capsule().fill(Color.black.opacity(0.7)).overlay(Capsule().stroke(.white.opacity(0.35)))
     }
+  }
+
+  private func thumbnail(_ shot: Shot, height: CGFloat) -> some View {
+    Group {
+      if let image = NSImage(contentsOf: shot.file) {
+        Image(nsImage: image).resizable().scaledToFill()
+      } else {
+        Color.white.opacity(0.1)
+      }
+    }
+    .frame(width: height * 1.6, height: height)
+    .clipShape(RoundedRectangle(cornerRadius: 5))
+  }
+
+  /// The last shot on the left and the count on the right of the notch.
+  private func collecting(_ count: Int) -> some View {
+    HStack {
+      if count > 0, let last = model.recent.first {
+        thumbnail(last, height: 18)
+      } else {
+        Circle().fill(lapis).frame(width: 8, height: 8)
+      }
+      Spacer()
+      Text("\(count)").font(.caption.bold()).monospacedDigit().foregroundStyle(.white)
+    }
+    .padding(.horizontal, 18)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(NotchShape(bottom: 16, shoulder: 8).fill(Color.black))
+    .accessibilityLabel("Collecting screenshots, \(count) so far")
+  }
+
+  private var shots: some View {
+    HStack(spacing: 8) {
+      ForEach(model.recent.prefix(3)) { shot in
+        thumbnail(shot, height: 28)
+          .onDrag { NSItemProvider(contentsOf: shot.file) ?? NSItemProvider() }
+          .accessibilityLabel("Recent shot \(shot.file.lastPathComponent)")
+      }
+      Spacer()
+      Button(model.collected.map { "Done (\($0))" } ?? "Start a set", action: model.onCollect)
+      Button("Shelf", action: model.onShelf)
+    }
+    .buttonStyle(.bordered)
   }
 
   private func surface(@ViewBuilder _ content: () -> some View) -> some View {
@@ -57,14 +102,16 @@ struct PanelView: View {
       }
       .buttonStyle(.bordered)
       tiles
-      Text(model.message.isEmpty ? "Choose a tool. ⌘1 to ⌘7 also work." : model.message)
-        .font(.caption).foregroundStyle(.secondary)
+      shots
+      if !model.message.isEmpty {
+        Text(model.message).font(.caption).foregroundStyle(.secondary)
+      }
     }
   }
 
   private var drag: some View {
     VStack(spacing: 12) {
-      Text(model.dragTools.isEmpty ? "Carrylet cannot open this file yet" : "Drop on a tool")
+      Text(model.dragTitle)
       tiles
       Text(model.message).font(.caption).foregroundStyle(.secondary)
     }

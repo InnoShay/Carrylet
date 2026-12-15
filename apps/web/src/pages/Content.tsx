@@ -46,6 +46,7 @@ export function Privacy() {
           Real values hidden by Safe Paste, for the current tab only, and erased after an
           hour unused.
         </li>
+        <li>Screenshot sets, only if you choose to keep them on this device.</li>
         <li>A copy of the site itself, so that it opens without a connection.</li>
       </ul>
       <p>
@@ -89,6 +90,9 @@ export function Changelog() {
           cards.
         </li>
         <li>Works without a connection once visited, and can be installed.</li>
+        <li>
+          Screenshot Shelf: collect pictures and send them as one image, PDF or zip.
+        </li>
         <li>Settings, with export and import.</li>
         <li>A browser extension that checks pastes into AI chats. Not in a store yet.</li>
       </ul>
