@@ -1,0 +1,68 @@
+import AppKit
+import CarryletCore
+import Observation
+import ServiceManagement
+
+@MainActor
+@Observable
+final class SettingsModel {
+  private(set) var settings: AppSettings
+  private(set) var startsAtLogin = SMAppService.mainApp.status == .enabled
+  var message = ""
+  private let store: SettingsStore
+  var onChange: (AppSettings) -> Void = { _ in }
+
+  init(store: SettingsStore) {
+    self.store = store
+    settings = store.load()
+  }
+
+  func change(_ edit: (inout AppSettings) -> Void) {
+    edit(&settings)
+    do {
+      try store.save(settings)
+    } catch {
+      message = "The settings could not be saved."
+    }
+    onChange(settings)
+  }
+
+  func setStartsAtLogin(_ wanted: Bool) {
+    do {
+      if wanted {
+        try SMAppService.mainApp.register()
+      } else {
+        try SMAppService.mainApp.unregister()
+      }
+      message = ""
+    } catch {
+      message = "macOS did not allow that. Check Login Items in System AppSettings."
+    }
+    startsAtLogin = SMAppService.mainApp.status == .enabled
+  }
+
+  func export() {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = "carrylet-settings.json"
+    guard panel.runModal() == .OK, let file = panel.url else { return }
+    do {
+      try store.write(settings, to: file)
+      message = "Exported."
+    } catch {
+      message = "The file could not be written."
+    }
+  }
+
+  func importFile() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.json]
+    guard panel.runModal() == .OK, let file = panel.url else { return }
+    do {
+      let found = try SettingsStore.read(file)
+      change { $0 = found }
+      message = "Imported."
+    } catch {
+      message = "That is not a Carrylet settings file."
+    }
+  }
+}

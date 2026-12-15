@@ -1,0 +1,93 @@
+import CarryletCore
+import SwiftUI
+
+private let lapis = Color(red: 0.36, green: 0.44, blue: 0.95)
+
+struct PanelView: View {
+  let model: PanelModel
+
+  var body: some View {
+    Group {
+      switch model.state {
+      case .closed: closed
+      case .open: surface { open }
+      case .drag: surface { drag }
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .environment(\.colorScheme, .dark)
+  }
+
+  @ViewBuilder private var closed: some View {
+    if model.hasNotch {
+      // Nothing is drawn over the camera housing; this only catches the pointer.
+      Color.black.opacity(0.001)
+    } else {
+      Capsule().fill(Color.black.opacity(0.7)).overlay(Capsule().stroke(.white.opacity(0.35)))
+    }
+  }
+
+  private func surface(@ViewBuilder _ content: () -> some View) -> some View {
+    content()
+      .padding(.top, model.safeTop + 12)
+      .padding([.horizontal, .bottom], 24)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .background(NotchShape(bottom: 34).fill(Color.black))
+      .foregroundStyle(.white)
+  }
+
+  private var open: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      HStack(spacing: 10) {
+        Text("Clipboard: \(ClipboardRules.describe(model.clipboard))")
+        if model.clipboard == .text && model.text == nil {
+          Button("Read", action: model.onRead)
+        }
+        if let text = model.text {
+          Text(text.prefix(48).replacingOccurrences(of: "\n", with: " "))
+            .lineLimit(1).foregroundStyle(.secondary)
+        }
+        Spacer()
+        Button(action: model.onPin) {
+          Image(systemName: model.pinned ? "pin.fill" : "pin")
+        }
+        .accessibilityLabel(model.pinned ? "Unpin the panel" : "Keep the panel open")
+        Button(action: model.onSettings) { Image(systemName: "gearshape") }
+          .accessibilityLabel("Settings")
+      }
+      .buttonStyle(.bordered)
+      tiles
+      Text(model.message.isEmpty ? "Choose a tool. ⌘1 to ⌘7 also work." : model.message)
+        .font(.caption).foregroundStyle(.secondary)
+    }
+  }
+
+  private var drag: some View {
+    VStack(spacing: 12) {
+      Text(model.dragTools.isEmpty ? "Carrylet cannot open this file yet" : "Drop on a tool")
+      tiles
+      Text(model.message).font(.caption).foregroundStyle(.secondary)
+    }
+  }
+
+  private var tiles: some View {
+    HStack(spacing: 8) {
+      ForEach(Array(model.tools.enumerated()), id: \.element) { index, tool in
+        Button {
+          model.onOpen(tool)
+        } label: {
+          VStack(spacing: 6) {
+            Image(systemName: tool.symbol).font(.title2)
+            Text(tool.name).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+          }
+          .frame(maxWidth: .infinity, minHeight: 64)
+          .background(
+            RoundedRectangle(cornerRadius: 14)
+              .fill(index == model.selected ? lapis.opacity(0.55) : .white.opacity(0.1)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tool.name)
+      }
+    }
+  }
+}

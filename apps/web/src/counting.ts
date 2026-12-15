@@ -1,4 +1,5 @@
 import type { Action, CountEvent, CountedTool } from '@carrylet/engine/counting';
+import { inMacApp } from './native.ts';
 import { local, read, write } from './storage.ts';
 
 // Anonymous totals only: which tool, which action, how often.
@@ -35,6 +36,7 @@ export function send(): void {
 }
 
 export function count(action: Action, of: CountedTool = tool): void {
+  if (inMacApp()) return;
   for (const listener of listeners) listener(action);
   if (!countsEnabled()) return;
   queue.push({ surface: 'web', tool: of, action });

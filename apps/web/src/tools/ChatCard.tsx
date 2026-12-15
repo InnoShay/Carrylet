@@ -1,7 +1,7 @@
 import { type CardPart, pack } from '@carrylet/engine/card-layout';
 import { SegmentedControl, Toggle } from '@carrylet/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { copy } from '../clipboard.ts';
+import { copy, copyImage as putImage } from '../clipboard.ts';
 import { count } from '../counting.ts';
 import type { Job } from '../engine/engine.worker.ts';
 import { useJob } from '../engine/useJob.ts';
@@ -167,7 +167,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
     const [image] = (await draw([Math.min(at, slides.length - 1)])) ?? [];
     if (!image) return;
     try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
+      await putImage(image);
       count('copy');
       onNotice(strings.copied);
     } catch {

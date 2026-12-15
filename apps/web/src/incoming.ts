@@ -1,4 +1,5 @@
 import { MAX_INPUT_BYTES } from './limits.ts';
+import { inMacApp, macIncoming } from './native.ts';
 
 export const SHARED_CACHE = 'carrylet-shared';
 
@@ -10,6 +11,11 @@ interface LaunchQueue {
 
 /** Text shared to the installed app, or a file it was asked to open. */
 export function receive(onText: (text: string) => void): void {
+  if (inMacApp()) {
+    void macIncoming().then((found) => {
+      if (found) onText(found.text);
+    });
+  }
   const address = new URL(location.href);
   if (address.searchParams.has('shared')) {
     history.replaceState(null, '', address.pathname);
