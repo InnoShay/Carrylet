@@ -53,6 +53,13 @@ const isElement = (node: Node): node is Element => 'tagName' in node;
 const attribute = (element: Element, name: string) =>
   element.attrs.find((item) => item.name === name)?.value ?? '';
 
+const HIDDEN = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+/** Not something the person saw on the page they copied from. */
+const skipped = (element: Element) =>
+  SKIPPED.has(element.tagName) ||
+  element.attrs.some((item) => item.name === 'hidden') ||
+  HIDDEN.test(attribute(element, 'style'));
+
 /** The words of a piece of page, with each block on its own line. */
 function textOf(nodes: Node[]): string {
   const parts: string[] = [];
@@ -72,7 +79,7 @@ function textOf(nodes: Node[]): string {
     if (!node) newLine();
     else if ('value' in node) write(node.value);
     else if (isElement(node) && node.tagName === 'br') write('\n');
-    else if (isElement(node) && !SKIPPED.has(node.tagName)) {
+    else if (isElement(node) && !skipped(node)) {
       if (BLOCKS.has(node.tagName) || CELLS.has(node.tagName)) {
         newLine();
         waiting.push(null);
@@ -98,7 +105,7 @@ const STYLES: Record<string, 'strong' | 'em' | 'strike'> = {
 function inline(node: Node, depth: number): Inline[] {
   if ('value' in node)
     return [{ kind: 'text', text: node.value.replace(/[ \t\r\n]+/g, ' ') }];
-  if (!isElement(node) || SKIPPED.has(node.tagName)) return [];
+  if (!isElement(node) || skipped(node)) return [];
   if (depth > MAX_DEPTH) return [{ kind: 'text', text: textOf([node]) }];
   const tag = node.tagName;
   if (tag === 'br') return [{ kind: 'break' }];
@@ -268,6 +275,7 @@ function walk(nodes: Node[], depth: number): Block[] {
     loose = [];
   };
   for (const node of nodes) {
+    if (isElement(node) && skipped(node)) continue;
     if (isElement(node) && holdsBlocks(node, depth)) {
       flush();
       add(block(node, depth));

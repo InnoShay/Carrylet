@@ -2,8 +2,11 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { colour } from '../src/card/colour.ts';
 import { pack } from '../src/card/pack.ts';
-import { cardParts } from '../src/card/parts.ts';
+import { cardParts as named } from '../src/card/parts.ts';
 import { plainText } from '../src/clean-copy/tree.ts';
+
+const cardParts = (...input: Parameters<typeof named>) =>
+  named(...input).map((part) => part.block);
 
 describe('parts of a card', () => {
   it('splits a list into items that keep their numbers', () => {

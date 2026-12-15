@@ -1,11 +1,12 @@
-import type { Block } from '@carrylet/engine/card-layout';
-import { pack } from '@carrylet/engine/card-layout';
+import { type CardPart, pack } from '@carrylet/engine/card-layout';
 import { SegmentedControl, Toggle } from '@carrylet/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { copy } from '../clipboard.ts';
+import { count } from '../counting.ts';
 import type { Job } from '../engine/engine.worker.ts';
 import { useJob } from '../engine/useJob.ts';
 import { cardExample, strings, cardStrings as words } from '../strings.ts';
+import { savedWords, splitWords } from '../words.ts';
 import { pictureOf, save } from './card/image.ts';
 import {
   GAP,
@@ -27,7 +28,7 @@ import { useSource } from './useSource.ts';
 
 interface Layout {
   textSize: number;
-  slides: { parts: Block[]; shrink: number; question: string }[];
+  slides: { parts: CardPart[]; shrink: number }[];
 }
 
 const PREVIEW = 420;
@@ -38,7 +39,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
   const [theme, setTheme] = useState<Theme>('light');
   const [size, setSize] = useState<SizeName>('portrait');
   const [mark, setMark] = useState(true);
-  const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [highlight, setHighlight] = useState('');
   const [hide, setHide] = useState(false);
   // The exact text the person has said may be shown with what was found in it.
@@ -50,7 +51,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
   const measure = useRef<HTMLDivElement>(null);
   const exports = useRef<(HTMLDivElement | null)[]>([]);
   const { text, html } = input.source;
-  const room = roomFor(size, mark);
+  const room = roomFor(size);
 
   const job = useMemo((): Extract<Job, { kind: 'card' }> | null => {
     if (text.trim() === '') return null;
@@ -60,6 +61,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
       ...(html && { html }),
       question,
       hide,
+      words: splitWords(savedWords()),
       charsPerLine: room.charsPerLine,
     };
   }, [text, html, question, hide, room.charsPerLine]);
@@ -71,12 +73,20 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
   useEffect(() => {
     setHidden(new Set());
     setHighlight('');
+    setHide(false);
   }, [text]);
 
   const parts = useMemo(
-    () => out?.parts.filter((_, i) => !hidden.has(i)) ?? [],
+    () => out?.parts.filter((part) => !hidden.has(part.key)) ?? [],
     [out, hidden],
   );
+  // One line for each thing that can be left out, however many pieces it was cut into.
+  const choices = useMemo(() => {
+    const first = new Map<string, CardPart>();
+    for (const part of out?.parts ?? [])
+      if (!first.has(part.key)) first.set(part.key, part);
+    return [...first.values()];
+  }, [out]);
 
   // Heights are only known once the parts are on the page, so they are placed here.
   useLayoutEffect(() => {
@@ -90,28 +100,19 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
     if (!body || !card) return;
     let textSize = TEXT_SIZES[0] ?? 28;
     let heights: number[] = [];
-    let asked = 0;
     for (const each of TEXT_SIZES) {
       card.style.fontSize = `${each}px`;
-      const all = [...body.children] as HTMLElement[];
-      const own = out.question ? all.slice(1) : all;
-      asked = out.question ? (all[0]?.offsetHeight ?? 0) + GAP : 0;
       textSize = each;
-      heights = own.map((node) => node.offsetHeight);
-      if (heights.reduce((sum, height) => sum + height + GAP, asked) <= room.height)
-        break;
+      heights = ([...body.children] as HTMLElement[]).map((node) => node.offsetHeight);
+      if (heights.reduce((sum, height) => sum + height + GAP, 0) <= room.height) break;
     }
-    const groups = pack(heights, room.height - asked, GAP);
     setLayout({
       textSize,
-      slides: groups.map((group, n) => {
-        const used =
-          group.reduce((sum, i) => sum + (heights[i] ?? 0) + GAP, n === 0 ? asked : 0) -
-          GAP;
+      slides: pack(heights, room.height, GAP).map((group) => {
+        const used = group.reduce((sum, i) => sum + (heights[i] ?? 0) + GAP, -GAP);
         return {
-          parts: group.map((i) => parts[i] as Block),
+          parts: group.map((i) => parts[i] as CardPart),
           shrink: used > room.height ? room.height / used : 1,
-          question: n === 0 ? out.question : '',
         };
       }),
     });
@@ -122,12 +123,12 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
   const current = slides[Math.min(at, slides.length - 1)];
   const ready = state.current && current !== undefined && !busy;
   const found = out?.secrets ?? 0;
-  const blocked = found > 0 && allowed !== text;
-  const alt =
-    `${words.altStart} ${[out?.question, ...parts.map(nameOfPart)].filter(Boolean).join(' ')}`.slice(
-      0,
-      250,
-    );
+  // The approval is for exactly what was on screen when it was given.
+  const approving = JSON.stringify([question, text, html ?? '']);
+  const blocked = found > 0 && allowed !== approving;
+  const described = `${words.altStart} ${parts.map((part) => nameOfPart(part.block)).join(' ')}`;
+  // The description must not say what the picture is being held back for.
+  const alt = blocked ? words.altHeld : described.slice(0, 250);
 
   /** Draws the slides asked for, unless something in them should not be shown. */
   const draw = async (which: number[]): Promise<Blob[] | undefined> => {
@@ -167,6 +168,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
     if (!image) return;
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
+      count('copy');
       onNotice(strings.copied);
     } catch {
       onNotice(words.noCopy);
@@ -176,9 +178,11 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
 
   const download = async () => {
     const images = await draw(all);
-    images?.forEach((image, i) => {
+    if (!images) return;
+    images.forEach((image, i) => {
       save(image, fileName(i));
     });
+    count('download');
   };
   const share = async () => {
     const images = await draw(all);
@@ -194,7 +198,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
   const sentences = useMemo(
     () =>
       parts
-        .flatMap((block) => (block.kind === 'paragraph' ? block.children : []))
+        .flatMap(({ block }) => (block.kind === 'paragraph' ? block.children : []))
         .flatMap((item) => (item.kind === 'text' ? item.text.split(/(?<=[.!?।]) /) : []))
         .map((sentence) => sentence.trim())
         .filter((sentence) => sentence.length > 8)
@@ -203,6 +207,10 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
   );
   const dimensions = SIZES[size];
   const scale = Math.min(PREVIEW / dimensions.width, PREVIEW / dimensions.height);
+  const numberOf = (i: number) =>
+    slides.length > 1
+      ? `${Math.min(i, slides.length - 1) + 1} / ${slides.length}`
+      : undefined;
   const shared = { theme, size, mark, highlight, textSize: layout?.textSize ?? 28 };
 
   return (
@@ -256,6 +264,14 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
           below={
             out && (
               <>
+                {hide && (
+                  <div className="notes">
+                    <p className="note">{words.masked}</p>
+                    <QuietButton onClick={() => setHide(false)}>
+                      {words.unmask}
+                    </QuietButton>
+                  </div>
+                )}
                 {found > 0 && (
                   <div className="notes">
                     <p className="note">{words.blocked}</p>
@@ -270,7 +286,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
                       <button
                         type="button"
                         className="btn btn-quiet btn-sm"
-                        onClick={() => setAllowed(text)}
+                        onClick={() => setAllowed(approving)}
                       >
                         {words.showAnyway}
                       </button>
@@ -295,16 +311,14 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
                 )}
                 <details className="more">
                   <summary>{words.choose}</summary>
-                  {out.parts.map((block, i) => (
-                    // The parts of one text stay in order.
-                    // biome-ignore lint/suspicious/noArrayIndexKey: see above
-                    <label key={i} className="row">
+                  {choices.map(({ key, block }) => (
+                    <label key={key} className="row">
                       <input
                         type="checkbox"
-                        checked={!hidden.has(i)}
+                        checked={!hidden.has(key)}
                         onChange={() => {
                           const next = new Set(hidden);
-                          if (!next.delete(i)) next.add(i);
+                          if (!next.delete(key)) next.add(key);
                           setHidden(next);
                         }}
                       />
@@ -345,9 +359,10 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
                   </QuietButton>
                   <QuietButton onClick={share}>{words.share}</QuietButton>
                   <QuietButton
-                    onClick={async () =>
-                      onNotice((await copy(alt)) ? strings.copied : strings.copyByHand)
-                    }
+                    onClick={async () => {
+                      if (blocked) return onNotice(words.blocked);
+                      onNotice((await copy(alt)) ? strings.copied : strings.copyByHand);
+                    }}
                   >
                     {words.copyAlt}
                   </QuietButton>
@@ -375,7 +390,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
                     {...shared}
                     parts={current.parts}
                     shrink={current.shrink}
-                    question={current.question}
+                    number={numberOf(at)}
                   />
                 </div>
               </div>
@@ -386,7 +401,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
       {/* Full size copies, out of sight: one to measure and one for each picture. */}
       <div className="card-offstage" aria-hidden="true">
         <div ref={measure} style={{ width: dimensions.width }}>
-          {out && <Slide {...shared} parts={parts} shrink={1} question={out.question} />}
+          {out && <Slide {...shared} parts={parts} shrink={1} />}
         </div>
         {slides.map((slide, i) => (
           <Slide
@@ -399,7 +414,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
             {...shared}
             parts={slide.parts}
             shrink={slide.shrink}
-            question={slide.question}
+            number={numberOf(i)}
           />
         ))}
       </div>

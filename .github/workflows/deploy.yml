@@ -51,6 +51,8 @@ jobs:
           cache: pnpm
       - name: Build
         if: steps.secrets.outputs.ready == 'true'
+        env:
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
         run: pnpm install --frozen-lockfile && pnpm build
       - name: Deploy and check the live site
         if: steps.secrets.outputs.ready == 'true'

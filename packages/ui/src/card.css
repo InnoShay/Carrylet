@@ -89,7 +89,13 @@
 .card-body ol {
   list-style: decimal;
 }
-.card-body .card-q {
+.card-body > * > * {
+  margin: 0;
+}
+.card-body .card-more li {
+  list-style: none;
+}
+.card-body > .card-q {
   align-self: flex-end;
   max-width: 85%;
   padding: 20px 28px;

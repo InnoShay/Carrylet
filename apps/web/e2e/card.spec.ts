@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { isProblem } from './problems.ts';
 
 const box = (page: Page) => page.getByRole('textbox', { name: 'Your text' });
 const card = (page: Page) => page.getByRole('region', { name: 'Card', exact: true });
@@ -22,10 +23,7 @@ async function sizeOfDownload(page: Page) {
 test('saves a picture at the exact size chosen', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  page.on(
-    'console',
-    (message) => message.type() === 'error' && problems.push(message.text()),
-  );
+  page.on('console', (message) => isProblem(message) && problems.push(message.text()));
   await page.goto('/chat-card');
   await page.getByRole('button', { name: 'An answer with code' }).click();
   await expect(card(page)).toContainText('1 slide');
@@ -94,4 +92,51 @@ test('the card screen fits a 360 px screen', async ({ page }) => {
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('approval does not carry over to a key typed afterwards', async ({ page }) => {
+  await page.goto('/chat-card');
+  await box(page).fill('mail me at bob@acme.com');
+  await card(page).getByRole('button', { name: 'It is safe, show it anyway' }).click();
+  await page
+    .getByRole('textbox', { name: 'The question (optional)' })
+    .fill(`AKIA${'Q7'.repeat(8)}?`);
+  await expect(card(page)).toContainText('This image would show a key');
+  await expect(card(page).getByRole('img')).toContainText('AKIA');
+  await card(page).getByRole('button', { name: 'Download PNG' }).click();
+  await expect(page.locator('.toast')).toContainText('Mask it first');
+});
+
+test('the description is held back with the picture', async ({ page }) => {
+  await page.goto('/chat-card');
+  const key = `AKIA${'Q7'.repeat(8)}`;
+  await box(page).fill(`Use ${key} here`);
+  await expect(card(page)).toContainText('This image would show a key');
+  await expect(card(page).getByLabel(/Suggested description/)).not.toHaveValue(
+    new RegExp(key),
+  );
+});
+
+test('masks a question that ends like a password line', async ({ page }) => {
+  await page.goto('/chat-card');
+  await box(page).fill('Run this and tell me.');
+  await page
+    .getByRole('textbox', { name: 'The question (optional)' })
+    .fill('Mail bob@acme.com about my password=');
+  await card(page).getByRole('button', { name: 'Mask it' }).click();
+  await expect(card(page).getByRole('img')).toContainText('Run this and tell me.');
+  await expect(card(page).getByRole('img')).not.toContainText('bob@acme.com');
+});
+
+test('a part left out stays out at another size', async ({ page }) => {
+  await page.goto('/chat-card');
+  const code = `\`\`\`\n${Array.from({ length: 11 }, () => 'a'.repeat(70)).join('\n')}\n\`\`\``;
+  await box(page).fill(`${code}\n\nPRIVATE note.\n\nPublic words.`);
+  await card(page).getByText('Choose what to include').click();
+  await card(page).getByRole('checkbox', { name: 'PRIVATE note.' }).uncheck();
+  await page.getByRole('button', { name: 'Wide', exact: true }).click();
+  await expect(
+    card(page).getByRole('checkbox', { name: 'PRIVATE note.' }),
+  ).not.toBeChecked();
+  await expect(card(page).getByRole('checkbox', { name: 'Public words.' })).toBeChecked();
 });

@@ -9,7 +9,7 @@ export function neutralise(cell: string): string {
 }
 
 const quoted = (cell: string, delimiter: string) =>
-  cell.includes(delimiter) || /["\r\n]/.test(cell) || cell !== cell.trim()
+  cell.includes(delimiter) || /[";\r\n]/.test(cell) || cell !== cell.trim()
     ? `"${cell.replace(/"/g, '""')}"`
     : cell;
 
@@ -52,12 +52,14 @@ function markdown(rows: string[][]): string {
 function json(rows: string[][], headings: boolean): string {
   if (!headings) return JSON.stringify(rows, null, 2);
   const [head = [], ...rest] = rows;
-  const used = new Map<string, number>();
-  const names = head.map((name, i) => {
-    const base = name || `column_${i + 1}`;
-    const times = (used.get(base) ?? 0) + 1;
-    used.set(base, times);
-    return times > 1 ? `${base}_${times}` : base;
+  const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
+  const used = new Set<string>();
+  const names = Array.from({ length: width }, (_, i) => {
+    const base = head[i] || `column_${i + 1}`;
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+    used.add(name);
+    return name;
   });
   const records = rest.map((row) =>
     Object.fromEntries(names.map((name, i) => [name, row[i] ?? ''])),

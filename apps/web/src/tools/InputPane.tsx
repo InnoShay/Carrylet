@@ -1,5 +1,6 @@
 import { Icon } from '@carrylet/ui';
 import { pasteFromClipboard } from '../clipboard.ts';
+import { count } from '../counting.ts';
 import { MAX_INPUT_BYTES } from '../limits.ts';
 import { strings } from '../strings.ts';
 
@@ -64,7 +65,14 @@ export function InputPane({
             {strings.paste}
           </button>
           {canUndo && (
-            <button type="button" className="btn btn-quiet btn-sm" onClick={onUndo}>
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => {
+                count('undo');
+                onUndo?.();
+              }}
+            >
               <Icon name="undo" />
               {strings.undo}
             </button>

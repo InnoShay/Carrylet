@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { isProblem } from './problems.ts';
 
 function watch(page: Page) {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
+    if (isProblem(message)) problems.push(message.text());
   });
   return problems;
 }
@@ -110,3 +111,28 @@ for (const [path, sample, name] of SAMPLES) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test('gives the exact text to copy by hand when the browser will not copy', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('no')) },
+    });
+  });
+  await page.goto('/table-mover');
+  await page.getByRole('textbox', { name: 'Your text' }).fill('name,qty\nbolt,3');
+  await page.getByRole('button', { name: 'Copy CSV' }).click();
+  await expect(page.locator('.by-hand')).toHaveValue('name,qty\nbolt,3');
+});
+
+test('keeps line breaks in a cell that is edited', async ({ page }) => {
+  await page.goto('/table-mover');
+  await page.getByRole('textbox', { name: 'Your text' }).fill('a,b\n"one\ntwo",5\nx,6');
+  const cell = page.getByRole('textbox', { name: 'Row 2, column 1' });
+  await cell.press('End');
+  await cell.pressSequentially('!');
+  // Where "End" lands depends on the system; the line break must survive either way.
+  await expect(cell).toHaveValue(/one!?\ntwo!?/);
+  await expect(cell).toHaveValue(/!/);
+});

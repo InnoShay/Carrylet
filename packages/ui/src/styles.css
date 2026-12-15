@@ -922,7 +922,8 @@ fieldset.out {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Even a tiny duration makes colours arrive one level at a time. */
+    transition: none !important;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -1117,4 +1118,66 @@ kbd {
 /* One above the other, so the box need not be tall. */
 .stack > .pane:first-child .pane-b {
   height: 220px;
+}
+
+/* Pages of words, and the links at the foot of every page. */
+.page {
+  max-width: 68ch;
+}
+.page h2,
+.howto h2 {
+  margin: 28px 0 8px;
+  font-size: 1.15rem;
+}
+.page ul,
+.howto ol {
+  padding-left: 1.3em;
+}
+.page ul {
+  list-style: disc;
+}
+.howto ol {
+  list-style: decimal;
+}
+.howto {
+  max-width: 68ch;
+  margin-top: 32px;
+}
+.page a:not(.btn, .brand) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 40px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.foot a {
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.settings textarea {
+  width: min(100%, 32rem);
+}
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* What would have been copied, when the browser will not copy it. */
+.by-hand {
+  margin: 8px 12px;
+  min-height: 6rem;
+  font-family: var(--f-mono);
 }

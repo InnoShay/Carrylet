@@ -1,0 +1,39 @@
+// Run at build time only: the words of each page, as real HTML before any code runs.
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Changelog, Home, HowToSteps, Privacy } from './pages/Content.tsx';
+import { Frame } from './pages/Frame.tsx';
+import { HOME, HOW_TOS, INFO_ROUTES, type Route, TOOL_ROUTES } from './routes.ts';
+
+export interface Page {
+  route: Route;
+  /** The built file the words go into. */
+  file: string;
+  /** Name of the preview picture for links. */
+  image: string;
+  body: string;
+}
+
+const page = (route: Route, children?: React.ReactNode, image?: string): Page => {
+  const name = route.path === '/' ? 'index' : route.path.slice(1);
+  return {
+    route,
+    file: `${name}.html`,
+    image: image ?? name,
+    body: renderToStaticMarkup(
+      <Frame path={route.path} heading={route.heading} line={route.description}>
+        {children}
+      </Frame>,
+    ),
+  };
+};
+
+const INFO = { settings: undefined, privacy: <Privacy />, changelog: <Changelog /> };
+
+export const pages: Page[] = [
+  page(HOME, <Home />),
+  ...Object.values(TOOL_ROUTES).map((route) => page(route)),
+  ...(Object.keys(INFO_ROUTES) as (keyof typeof INFO)[]).map((name) =>
+    page(INFO_ROUTES[name], INFO[name], 'index'),
+  ),
+  ...HOW_TOS.map((howTo) => page(howTo, <HowToSteps howTo={howTo} />, howTo.tool)),
+];

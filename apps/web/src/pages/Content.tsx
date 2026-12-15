@@ -1,0 +1,81 @@
+import { TOOL_ROUTES } from '../routes.ts';
+import { strings } from '../strings.ts';
+import type { HowTo } from './text.ts';
+
+export function Home() {
+  return (
+    <>
+      <p>{strings.status}</p>
+      <p>
+        <a className="btn btn-primary" href={TOOL_ROUTES.app.path}>
+          {strings.open}
+        </a>
+      </p>
+    </>
+  );
+}
+
+export function HowToSteps({ howTo }: { howTo: HowTo }) {
+  return (
+    <section className="howto" aria-label={strings.howTo}>
+      <h2>{howTo.heading}</h2>
+      <ol>
+        {howTo.steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <p>{howTo.note}</p>
+    </section>
+  );
+}
+
+export function Privacy() {
+  return (
+    <>
+      <h2>Your content</h2>
+      <p>
+        What you paste or drop is worked on in this browser. It is not uploaded, logged or
+        put in the page address. There are no accounts, cookies, adverts or other
+        companies' scripts.
+      </p>
+      <h2>What is saved in this browser</h2>
+      <ul>
+        <li>Your settings, including the words you asked to always mask.</li>
+        <li>Values you chose to trust, only as salted fingerprints.</li>
+        <li>
+          Real values hidden by Safe Paste, for the current tab only, and erased after an
+          hour unused.
+        </li>
+        <li>A copy of the site itself, so that it opens without a connection.</li>
+      </ul>
+      <p>
+        "Clear everything" in <a href="/settings">Settings</a> removes your settings and
+        saved values.
+      </p>
+      <h2>What is counted</h2>
+      <p>
+        Totals of which tool was used and whether something was run, copied, downloaded,
+        undone or failed, with the day. Also one count for a new browser and one if it
+        returns within a week. No content, names, identifiers or internet addresses are
+        stored. Turn it off in <a href="/settings">Settings</a>.
+      </p>
+      <p>The company that hosts this site keeps ordinary request logs.</p>
+    </>
+  );
+}
+
+export function Changelog() {
+  return (
+    <>
+      <h2>Not released yet</h2>
+      <ul>
+        <li>
+          Seven tools for text: clean, mask, compare, repair, tables, logs and picture
+          cards.
+        </li>
+        <li>Works without a connection once visited, and can be installed.</li>
+        <li>Settings, with export and import.</li>
+      </ul>
+    </>
+  );
+}

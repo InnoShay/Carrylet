@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { TOOL_ROUTES } from './src/routes.ts';
+import { HOW_TOS, INFO_ROUTES, TOOL_ROUTES } from './src/routes.ts';
 
 const SCREENS: Record<string, string[]> = {
   app: ['Workspace'],
@@ -11,7 +11,25 @@ const SCREENS: Record<string, string[]> = {
   'table-mover': ['Workspace', 'TableMover'],
   'log-trim': ['Workspace', 'LogTrim'],
   'chat-card': ['Workspace', 'ChatCard'],
+  settings: ['Settings'],
+  privacy: [],
+  changelog: [],
 };
+
+const PAGES = [
+  ...Object.entries({ ...TOOL_ROUTES, ...INFO_ROUTES }).map(
+    ([name, { path, title }]) => ({
+      path,
+      title,
+      needs: SCREENS[name] ?? [],
+    }),
+  ),
+  ...HOW_TOS.map(({ path, title, tool }) => ({
+    path,
+    title,
+    needs: SCREENS[tool] ?? [],
+  })),
+];
 
 /**
  * Each tool address is a real page with its own title, which names the code it
@@ -20,6 +38,8 @@ const SCREENS: Record<string, string[]> = {
 const toolPages = (): Plugin => ({
   name: 'tool-pages',
   enforce: 'post',
+  // The second build only draws the words of the pages; it has none of its own.
+  apply: (_, env) => !env.isSsrBuild,
   generateBundle(_, bundle) {
     const index = bundle['index.html'];
     if (index?.type !== 'asset') throw new Error('index.html was not built');
@@ -39,8 +59,8 @@ const toolPages = (): Plugin => ({
       }
       return [...files];
     };
-    for (const [route, { path, title }] of Object.entries(TOOL_ROUTES)) {
-      const links = needs(SCREENS[route] ?? [])
+    for (const { path, title, needs: names } of PAGES) {
+      const links = needs(names)
         .map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`)
         .join('');
       this.emitFile({

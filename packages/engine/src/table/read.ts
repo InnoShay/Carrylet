@@ -23,6 +23,22 @@ export function readSeparated(text: string, delimiter: string): string[][] {
   let row: string[] = [];
   let cell = '';
   let quoted = false;
+  let unclosedFrom = Number.POSITIVE_INFINITY;
+  /** A quote wraps a cell only if its partner is followed by the cell's end. */
+  const wraps = (open: number): boolean => {
+    for (let at = open + 1; at < unclosedFrom; ) {
+      const found = text.indexOf('"', at);
+      if (found < 0) break;
+      if (text[found + 1] === '"') {
+        at = found + 2;
+        continue;
+      }
+      const next = text[found + 1];
+      return next === undefined || next === delimiter || next === '\n' || next === '\r';
+    }
+    unclosedFrom = Math.min(unclosedFrom, open);
+    return false;
+  };
   for (let i = 0; i < text.length; i++) {
     const mark = text[i] ?? '';
     if (quoted) {
@@ -31,7 +47,7 @@ export function readSeparated(text: string, delimiter: string): string[][] {
         cell += '"';
         i++;
       } else quoted = false;
-    } else if (mark === '"' && cell === '') quoted = true;
+    } else if (mark === '"' && cell === '' && wraps(i)) quoted = true;
     else if (mark === delimiter) {
       row.push(cell);
       cell = '';
@@ -161,21 +177,26 @@ function webTables(html: string): Table[] {
 }
 
 function cellsOf(node: Node, prefix: string, into: Map<string, string>, depth: number) {
-  if (node.kind === 'object' && depth < 8) {
+  if (node.kind === 'object' && depth < 8 && (node.entries.length > 0 || !prefix)) {
     for (const [key, value] of node.entries) {
       const name = JSON.parse(key) as string;
       cellsOf(value, prefix ? `${prefix}.${name}` : name, into, depth + 1);
     }
-  } else if (node.kind === 'value') {
+    return;
+  }
+  // Two paths can spell the same name; both values are kept.
+  let column = prefix;
+  for (let n = 2; into.has(column); n++) column = `${prefix}_${n}`;
+  if (node.kind === 'value') {
     into.set(
-      prefix,
+      column,
       node.raw.startsWith('"')
         ? (JSON.parse(node.raw) as string)
         : node.raw === 'null'
           ? ''
           : node.raw,
     );
-  } else into.set(prefix, writeJson(node, 0));
+  } else into.set(column, writeJson(node, 0));
 }
 
 function jsonTable(text: string): Table | undefined {
@@ -218,6 +239,6 @@ export function readTables(text: string, options: ReadOptions = {}): Table[] {
   if (json) return [json];
   const markdown = markdownTables(text);
   if (markdown.length > 0) return markdown;
-  const separated = steadiest(text.replace(/^\n+|\s+$/g, ''));
+  const separated = steadiest(text.replace(/^\n+/, '').trimEnd());
   return separated ? [{ ...separated, source: 'separated' }] : [];
 }

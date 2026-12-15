@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { isProblem } from './problems.ts';
 
 test('shows the page without errors or requests to other sites', async ({
   page,
@@ -9,7 +10,7 @@ test('shows the page without errors or requests to other sites', async ({
   const elsewhere: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (isProblem(message)) errors.push(message.text());
   });
   page.on('request', (request) => {
     const address = request.url();

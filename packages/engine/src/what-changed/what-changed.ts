@@ -56,7 +56,7 @@ function changesFor(
   lines: Line[],
   after: string[],
   blocks: Block[],
-  moved: Set<Block>,
+  moved: Map<Block, string[]>,
 ) {
   const at = (line: number) => lines[line]?.start ?? before.length;
   return blocks.map((block): Change => {
@@ -165,9 +165,10 @@ function codeReport(
 }
 
 function proseReport(before: string, after: string): Report {
-  const { removed, facts } = compareProse(before, after);
+  const { removed, facts, gaveUp } = compareProse(before, after);
   return {
     warnings: [
+      ...(gaveUp ? ['Too different to compare sentence by sentence. Read both.'] : []),
       ...removed
         .slice(0, MOST)
         .map((sentence) => `Sentence removed: ${shorten(sentence)}`),
@@ -230,9 +231,13 @@ export function whatChanged(input: Input): Result | EngineError {
     const changes = changesFor(before.slice(0, partEnd), lines, fresh, blocks, moved);
 
     const stay = blocks.filter((block) => !moved.has(block));
-    const removedLines = stay.flatMap((block) => old.slice(block.from, block.to));
+    const droppedInMoves = [...moved.values()].flat();
+    const removedLines = [
+      ...stay.flatMap((block) => old.slice(block.from, block.to)),
+      ...droppedInMoves,
+    ];
     const movedFrom = new Set(
-      [...moved]
+      [...moved.keys()]
         .flatMap((block) => old.slice(block.from, block.to))
         .map((line) => line.trim()),
     );
@@ -249,7 +254,7 @@ export function whatChanged(input: Input): Result | EngineError {
     const linesRemoved = stay.reduce(
       (sum, block) =>
         sum + Math.max(0, block.to - block.from - (block.newTo - block.newFrom)),
-      0,
+      droppedInMoves.length,
     );
     const linesAdded = stay.reduce(
       (sum, block) =>
@@ -264,11 +269,15 @@ export function whatChanged(input: Input): Result | EngineError {
     if (part) warnings.unshift(`Compared with the function ${part.name} only.`);
     if (linesRemoved === 0 && report.lost.length === 0) {
       const what = [
-        linesChanged > 0 && `${plural(linesChanged, 'line')} changed`,
         linesAdded > 0 && `${plural(linesAdded, 'line')} added`,
         moved.size > 0 && `${plural(moved.size, 'block')} moved`,
       ].filter(Boolean);
-      warnings.push(`Nothing was removed. ${what.join(', ')}.`);
+      // A rewritten line may have lost something, so it is never called safe.
+      warnings.push(
+        linesChanged > 0
+          ? `${plural(linesChanged, 'line')} changed. Check what ${linesChanged === 1 ? 'it' : 'they'} replaced.`
+          : `Nothing was removed. ${what.join(', ')}.`,
+      );
     }
     return {
       text: askAgain(report.lost, language),

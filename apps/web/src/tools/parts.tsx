@@ -1,6 +1,6 @@
 import { Icon, type IconName } from '@carrylet/ui';
 import type { ReactNode, Ref } from 'react';
-import { copy, selectAll } from '../clipboard.ts';
+import { copy } from '../clipboard.ts';
 import type { JobState } from '../engine/useJob.ts';
 import { strings } from '../strings.ts';
 import { Status } from './Status.tsx';
@@ -92,16 +92,31 @@ export function Notes({ notes }: { notes: readonly string[] }) {
   );
 }
 
-/** Copies, and if the browser will not, selects the result for the person. */
+/**
+ * For when the browser will not copy: exactly what would have been copied is put
+ * in a box, selected, for the person to copy themselves.
+ */
+function offer(near: HTMLElement | null, text: string): void {
+  const box = document.createElement('textarea');
+  box.className = 'by-hand';
+  box.readOnly = true;
+  box.value = text;
+  box.setAttribute('aria-label', strings.copyByHand);
+  box.addEventListener('blur', () => box.remove());
+  near?.closest('.pane')?.append(box);
+  box.select();
+  box.focus();
+}
+
 export async function copyOrSelect(
   onNotice: ToolProps['onNotice'],
-  element: HTMLElement | null,
+  near: HTMLElement | null,
   text: string,
   html?: string,
 ) {
   if (await copy(text, html)) onNotice(strings.copied);
   else {
-    selectAll(element);
+    offer(near, text);
     onNotice(strings.copyByHand);
   }
 }

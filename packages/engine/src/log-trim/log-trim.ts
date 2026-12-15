@@ -6,6 +6,21 @@ const SHORT_LOG = 40;
 const MOST_ERRORS = 50;
 const number = (n: number) => n.toLocaleString('en-US');
 
+/** Python puts the source line under each frame; it belongs to that frame. */
+function keepSourceWithFrames(lines: string[], kinds: Kind[]): void {
+  for (let i = 1; i < lines.length; i++) {
+    const above = kinds[i - 1];
+    const kind = kinds[i];
+    if (!kind || !above?.frame || kind.frame || !/^\s{4}/.test(lines[i] ?? '')) continue;
+    Object.assign(kind, {
+      frame: true,
+      error: false,
+      warning: false,
+      library: above.library,
+    });
+  }
+}
+
 /** The lines that matter, with what is around them. */
 function chosen(
   kinds: Kind[],
@@ -44,7 +59,7 @@ function chosen(
   });
   if (first >= 0) mark(first, around);
   if (last >= 0) mark(last, around);
-  return { keep, errors: [...errors.values()], found: first >= 0 };
+  return { keep, errors: [...errors.values()], found: first >= 0, first, last };
 }
 
 export function logTrim(input: Input): Result | EngineError {
@@ -74,8 +89,9 @@ export function logTrim(input: Input): Result | EngineError {
   }
 
   const kinds = lines.map(kindOf);
+  keepSourceWithFrames(lines, kinds);
   const shapes = lines.map(shapeOf);
-  const { keep, errors, found } = chosen(kinds, shapes, size, around);
+  const { keep, errors, found, first, last } = chosen(kinds, shapes, size, around);
   const warnings: string[] = errors
     .slice(0, 20)
     .map((i) => (lines[i] ?? '').trim().slice(0, 200));
@@ -137,7 +153,9 @@ export function logTrim(input: Input): Result | EngineError {
     }
     closeFold();
     const key = shapes[i] ?? '';
-    const earlier = line && !kind?.frame && !kind?.cause ? seen.get(key) : undefined;
+    // The first and the last error are always shown in full.
+    const whole = kind?.frame || kind?.cause || i === first || i === last;
+    const earlier = line && !whole ? seen.get(key) : undefined;
     if (earlier) {
       earlier.count++;
       repeats++;

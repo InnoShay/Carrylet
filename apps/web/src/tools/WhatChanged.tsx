@@ -1,7 +1,7 @@
 import type { Change, Piece } from '@carrylet/engine';
 import { takeBack } from '@carrylet/engine/take-back';
 import { Toggle } from '@carrylet/ui';
-import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Job } from '../engine/engine.worker.ts';
 import { useJob } from '../engine/useJob.ts';
 import { changedExample, strings, whatChangedStrings as words } from '../strings.ts';
@@ -56,6 +56,10 @@ export function WhatChanged({ active, carried, onNotice }: ToolProps) {
   const error = state.data && 'error' in state.data ? state.data : undefined;
   const ready = out !== undefined && state.current;
 
+  // A block taken from an older comparison must not be put into newer text.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change to either text closes it.
+  useEffect(() => setTaking(undefined), [first, second]);
+
   const note = out?.text ?? '';
   const asking = edited && edited.from === note ? edited.text : note;
   const take = async () => {
@@ -85,7 +89,8 @@ export function WhatChanged({ active, carried, onNotice }: ToolProps) {
             <span className="grow">
               {marked(detail?.pieces?.before, trimmed(change.before))}
             </span>
-            {change.kind === 'removed' && !moved && (
+            {/* Code swapped for a short note can be taken back too. */}
+            {(change.kind === 'removed' || (out.stats.skipped ?? 0) > 0) && !moved && (
               <button
                 type="button"
                 className="chip"

@@ -40,6 +40,10 @@ const PATHS = {
     'M8 9h8M8 13h5',
     'M16 17h.01',
   ],
+  gear: [
+    'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
+    'M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8',
+  ],
 } as const;
 
 export type IconName = keyof typeof PATHS;
