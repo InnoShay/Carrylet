@@ -5,6 +5,9 @@ const url = 'http://127.0.0.1:8787';
 export default defineConfig({
   testDir: 'apps/web/e2e',
   forbidOnly: Boolean(process.env.CI),
+  // Three browsers at once load the machine, and starting the engine's thread can then
+  // take several seconds. A lost reply still fails; a slow one does not.
+  expect: { timeout: 15_000 },
   use: { baseURL: url },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },

@@ -52,7 +52,22 @@ export function Privacy() {
         "Clear everything" in <a href="/settings">Settings</a> removes your settings and
         saved values.
       </p>
-      <h2>What is counted</h2>
+      <h2>The browser extension</h2>
+      <p>
+        It reads what you paste into ChatGPT, Claude, Gemini and any site you add, to look
+        for keys and personal details, and the text you select when you choose one of its
+        copy commands. When you ask for the latest reply with real values, it reads that
+        reply. All of this happens in your browser and nothing is sent anywhere.
+      </p>
+      <ul>
+        <li>Your settings are saved in the browser.</li>
+        <li>
+          Real values it hid are kept in memory only, and erased after an hour unused or
+          when the browser closes.
+        </li>
+        <li>The extension counts nothing.</li>
+      </ul>
+      <h2>What is counted on this site</h2>
       <p>
         Totals of which tool was used and whether something was run, copied, downloaded,
         undone or failed, with the day. Also one count for a new browser and one if it
@@ -75,6 +90,7 @@ export function Changelog() {
         </li>
         <li>Works without a connection once visited, and can be installed.</li>
         <li>Settings, with export and import.</li>
+        <li>A browser extension that checks pastes into AI chats. Not in a store yet.</li>
       </ul>
     </>
   );

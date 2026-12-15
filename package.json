@@ -14,7 +14,7 @@
     "test": "vitest run",
     "build": "pnpm -r run build",
     "size": "node scripts/size/check-size.ts",
-    "e2e": "playwright test",
+    "e2e": "playwright test && playwright test -c apps/extension/playwright.config.ts",
     "licences": "node scripts/licences/write-report.ts",
     "verify": "pnpm check && pnpm test && pnpm build && pnpm run size && pnpm e2e && pnpm run licences",
     "rules": "node scripts/convert-rules/write-rules.ts && biome format --write packages/engine/src/secrets/rules.generated.ts"
