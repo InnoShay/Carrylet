@@ -34,7 +34,13 @@ export interface SafePasteOptions {
   trusted?: { salt: string; fingerprints: string[] };
 }
 
-export type Options = CleanCopyOptions | SafePasteOptions;
+export interface WhatChangedOptions {
+  tool: 'whatChanged';
+  /** Treats lines that differ only in spacing as the same. Never used for Python. */
+  ignoreFormatting?: boolean;
+}
+
+export type Options = CleanCopyOptions | SafePasteOptions | WhatChangedOptions;
 
 export interface Input {
   text: string;
