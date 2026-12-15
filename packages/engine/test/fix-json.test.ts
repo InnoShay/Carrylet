@@ -69,6 +69,13 @@ describe('repairs', () => {
     expect(reasons(broken)).toContain(reason);
   });
 
+  it('names two repairs that sit side by side', () => {
+    expect(reasons('{"ok":True,}')).toEqual([
+      'safe: Python value written as JSON.',
+      'safe: Extra comma removed.',
+    ]);
+  });
+
   it('counts safe fixes and guesses', () => {
     expect(fix("{'a':1,'b':NaN,}").warnings[0]).toMatch(
       /^Repaired: \d+ safe fix(es)?, 1 guess\. Check the guess\.$/,

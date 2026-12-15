@@ -9,11 +9,12 @@ import { strings } from '../strings.ts';
 const BUILT: Partial<Record<ToolId, ToolName>> = {
   cleanCopy: 'clean-copy',
   safePaste: 'safe-paste',
+  fixJson: 'fix-json',
+  logTrim: 'log-trim',
+  tableMove: 'table-mover',
+  chatCard: 'chat-card',
 };
-const NAMES: Record<ToolName, string> = {
-  'clean-copy': TOOL_ROUTES['clean-copy'].title.split(' · ')[0] ?? '',
-  'safe-paste': TOOL_ROUTES['safe-paste'].title.split(' · ')[0] ?? '',
-};
+const nameOf = (tool: ToolName) => TOOL_ROUTES[tool].title.split(' · ')[0] ?? '';
 
 /** Offers the other tools that suit this text. Alt and a number picks one. */
 export function Suggestions({
@@ -65,7 +66,7 @@ export function Suggestions({
           onClick={() => onPick(item.tool)}
         >
           <kbd>{i + 1}</kbd>
-          {NAMES[item.tool]}
+          {nameOf(item.tool)}
         </button>
       ))}
     </div>

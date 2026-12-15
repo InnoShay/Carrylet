@@ -1,0 +1,169 @@
+/* A shared picture of an answer, laid out at its real size in pixels. */
+.card {
+  --card-bg: #eef0f8;
+  --card-panel: #ffffff;
+  --card-ink: #12141f;
+  --card-soft: #e7e9f4;
+  --card-accent: #2f45e0;
+  --card-note: #4b5070;
+  --card-text: #0b5e3c;
+  --card-number: #8a4b00;
+  --card-mark: #ffe9a8;
+  display: flex;
+  padding: 56px;
+  background: var(--card-bg);
+  color: var(--card-ink);
+  font-family: var(--f-ui);
+  line-height: 1.5;
+  overflow: hidden;
+  text-align: left;
+}
+.card[data-theme-card="dark"],
+.card[data-theme-card="terminal"] {
+  --card-bg: #07080f;
+  --card-panel: #151829;
+  --card-ink: #f1f2fa;
+  --card-soft: #222640;
+  --card-accent: #aeb6ff;
+  --card-note: #a7acc9;
+  --card-text: #7ee3b4;
+  --card-number: #f0c374;
+  --card-mark: #5c4a12;
+}
+.card[data-theme-card="terminal"] {
+  --card-panel: #0d1110;
+  --card-soft: #18211e;
+  --card-ink: #d6f5df;
+  --card-accent: #7ee3b4;
+  font-family: var(--f-mono);
+}
+.card[data-theme-card="paper"] {
+  --card-bg: #e9dfc9;
+  --card-panel: #fbf6ea;
+  --card-ink: #2b2417;
+  --card-soft: #efe5cf;
+  --card-accent: #8a4b00;
+  --card-note: #6b5f45;
+}
+.card[data-theme-card="gradient"] {
+  --card-bg: linear-gradient(150deg, #2f45e0, #8a5cf0 55%, #ff9ec4);
+}
+.card[data-theme-card="minimal"] {
+  --card-bg: #ffffff;
+  --card-soft: #f3f3f5;
+}
+.card-panel {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  padding: 56px;
+  border-radius: 40px;
+  background: var(--card-panel);
+}
+.card[data-theme-card="minimal"] .card-panel {
+  border-radius: 0;
+}
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: auto 0;
+  overflow-wrap: anywhere;
+}
+.card-body > * {
+  margin: 0;
+}
+.card-body h3 {
+  font-family: var(--f-display, inherit);
+  font-size: 1.25em;
+  line-height: 1.25;
+}
+.card-body ul,
+.card-body ol {
+  padding-left: 1.4em;
+}
+.card-body ul {
+  list-style: disc;
+}
+.card-body ol {
+  list-style: decimal;
+}
+.card-body .card-q {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 20px 28px;
+  border-radius: 28px;
+  background: var(--card-soft);
+}
+.card-body pre {
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--card-soft);
+  font: 24px / 1.55 var(--f-mono);
+  white-space: pre-wrap;
+}
+.card-body code {
+  font-family: var(--f-mono);
+  background: var(--card-soft);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.card-body pre .note {
+  color: var(--card-note);
+  background: none;
+  padding: 0;
+  font: inherit;
+}
+.card-body pre .text {
+  color: var(--card-text);
+}
+.card-body pre .number {
+  color: var(--card-number);
+}
+.card-body pre .word {
+  color: var(--card-accent);
+  font: inherit;
+}
+.card-body pre .word:hover {
+  background: none;
+}
+.card-body blockquote {
+  padding-left: 24px;
+  border-left: 6px solid var(--card-accent);
+}
+.card-body table {
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+.card-body th,
+.card-body td {
+  border: 2px solid var(--card-soft);
+  padding: 8px 16px;
+  text-align: left;
+}
+.card-body mark {
+  background: var(--card-mark);
+  color: inherit;
+}
+.card-mark {
+  flex: none;
+  padding-top: 24px;
+  font: 600 22px / 1.45 var(--f-ui);
+  letter-spacing: 0.04em;
+  color: var(--card-note);
+  text-align: right;
+}
+.card-stage {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 16px;
+}
+.card-offstage {
+  position: fixed;
+  left: -20000px;
+  top: 0;
+  visibility: visible;
+  pointer-events: none;
+}

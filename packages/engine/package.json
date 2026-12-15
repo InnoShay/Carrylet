@@ -6,7 +6,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./detect": "./src/detect.ts",
-    "./trust": "./src/safe-paste/trusted.ts"
+    "./trust": "./src/safe-paste/trusted.ts",
+    "./take-back": "./src/what-changed/take-back.ts",
+    "./json": "./src/json/read.ts",
+    "./table-shape": "./src/table/shape.ts",
+    "./table-write": "./src/table/write.ts",
+    "./card-layout": "./src/card/layout.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
