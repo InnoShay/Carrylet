@@ -1,0 +1,21 @@
+{
+  "name": "@carrylet/files",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
+    "@carrylet/engine": "workspace:*",
+    "@neslinesli93/qpdf-wasm": "0.3.1",
+    "@zip.js/zip.js": "2.25.1",
+    "docx": "9.16.1",
+    "mammoth": "1.13.0",
+    "yaml": "2.9.1"
+  }
+}

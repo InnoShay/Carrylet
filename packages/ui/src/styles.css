@@ -1259,3 +1259,92 @@ kbd {
   display: flex;
   justify-content: space-between;
 }
+
+.file-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 16px 12px;
+  list-style: none;
+}
+.outcome .file-list {
+  padding: 0;
+}
+.file-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.file-name {
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
+}
+.file-about {
+  font-size: 13px;
+  color: var(--mist);
+}
+.choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend,
+.field {
+  font-size: 13px;
+  color: var(--mist);
+}
+.choices.inline {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.choices label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.choices small {
+  display: block;
+  color: var(--mist);
+}
+.field {
+  display: grid;
+  gap: 4px;
+}
+.field :is(input, select) {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.outcome {
+  display: grid;
+  gap: 10px;
+}
+.outcome:empty {
+  display: none;
+}
+.shelf-export progress {
+  width: 100%;
+}
+.print-frame {
+  position: fixed;
+  width: 0;
+  height: 0;
+  border: 0;
+  visibility: hidden;
+}
+/* On a phone the name takes its own line, and the buttons stay together. */
+@media (max-width: 480px) {
+  .file-name {
+    flex-basis: 100%;
+  }
+}

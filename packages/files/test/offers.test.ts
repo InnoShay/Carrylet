@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import type { Kind } from '../src/kinds.ts';
+import { JOBS, type Job, offersFor } from '../src/offers.ts';
+
+const CAN = { aac: true, mp4: true, webm: true };
+const ids = (job: Job, kinds: Kind[], can = CAN) =>
+  offersFor(
+    job,
+    kinds.map((kind) => ({ kind })),
+    can,
+  ).map((offer) => offer.id);
+
+describe('what can be done', () => {
+  it('offers only what every file can become', () => {
+    expect(ids('convert', ['png'])).toContain('to-jpg');
+    expect(ids('convert', ['png'])).not.toContain('to-png');
+    expect(ids('convert', ['png', 'jpg'])).toEqual(['to-webp', 'to-avif', 'to-pdf']);
+    expect(ids('convert', ['png', 'json'])).toEqual([]);
+    expect(ids('convert', ['other'])).toEqual([]);
+  });
+
+  it('leaves out what the browser cannot encode', () => {
+    const none = { aac: false, mp4: false, webm: false };
+    expect(ids('convert', ['video'], none)).toEqual(['to-mp3', 'to-wav']);
+    expect(ids('compress', ['video'], none)).toEqual(['zip']);
+  });
+
+  it('matches merging to the kinds', () => {
+    expect(ids('merge', ['pdf'])).toEqual([]);
+    expect(ids('merge', ['pdf', 'pdf'])).toEqual(['merge-pdf']);
+    expect(ids('merge', ['png', 'jpg'])).toEqual(['merge-pictures-pdf', 'merge-tall']);
+    expect(ids('merge', ['pdf', 'png', 'markdown'])).toEqual(['merge-mixed']);
+    expect(ids('merge', ['csv', 'csv'])).toEqual(['merge-csv']);
+    expect(ids('merge', ['docx', 'docx'])).toEqual([]);
+  });
+
+  it('unlocks before anything else', () => {
+    const locked = [{ kind: 'pdf' as const, locked: true }];
+    expect(offersFor('unlock', locked, CAN).map((offer) => offer.id)).toEqual([
+      'unlock-pdf',
+    ]);
+    expect(offersFor('convert', locked, CAN)).toEqual([]);
+    expect(offersFor('lock', locked, CAN)).toEqual([]);
+    expect(ids('unlock', ['pdf'])).toEqual([]);
+    expect(ids('lock', ['pdf'])).toEqual(['lock-zip', 'lock-pdf']);
+    for (const job of JOBS) expect(ids(job, [])).toEqual([]);
+  });
+});

@@ -66,7 +66,13 @@ const files = readdirSync(dist, { recursive: true, withFileTypes: true })
   .map((entry) => join(entry.parentPath, entry.name).slice(dist.length))
   .filter((name) => !skip.test(name))
   .sort();
-const kept = [...listed, ...files.map((name) => `/${name}`)];
+// Large libraries wait until a tool first needs them, or the person asks for them.
+const heavy = (name: string) => /\.wasm$|^pdfjs\/|^assets\/lazy\/|pdf\.worker/.test(name);
+const kept = [
+  ...listed,
+  ...files.filter((name) => !heavy(name)).map((name) => `/${name}`),
+];
+const later = files.filter(heavy).map((name) => `/${name}`);
 const version = createHash('sha256');
 for (const name of [...files, ...pages.map((each) => each.file)]) {
   version.update(name).update(readFileSync(join(dist, name)));
@@ -74,6 +80,6 @@ for (const name of [...files, ...pages.map((each) => each.file)]) {
 const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
 writeFileSync(
   join(dist, 'sw.js'),
-  `const VERSION = '${version.digest('hex').slice(0, 12)}';\nconst FILES = ${JSON.stringify(kept)};\n${worker}`,
+  `const VERSION = '${version.digest('hex').slice(0, 12)}';\nconst FILES = ${JSON.stringify(kept)};\nconst LATER = ${JSON.stringify(later)};\n${worker}`,
 );
 rmSync(new URL('../dist-ssr/', import.meta.url), { recursive: true, force: true });
