@@ -5,6 +5,8 @@ z.config({ jitless: true });
 
 const SCHEMA = z.object({
   personal: z.boolean().catch(true),
+  /** True masks a paste straight away; false asks first. */
+  auto: z.boolean().catch(false),
   words: z.array(z.string().max(200)).max(500).catch([]),
   trusted: z
     .object({ salt: z.string(), fingerprints: z.array(z.string()) })

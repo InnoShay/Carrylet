@@ -1,6 +1,7 @@
 import {
   type JsonNode,
   readJson,
+  readSeparated,
   readTables,
   writeJson,
   writeTable,
@@ -81,15 +82,30 @@ function toYaml(node: JsonNode, indent = ''): string {
     .join('');
 }
 
+/** The mark that appears most in the headings, outside quotes. A comma when none does. */
+export function delimiterOf(text: string): string {
+  const counts = new Map([
+    [',', 0],
+    [';', 0],
+    ['\t', 0],
+  ]);
+  let quoted = false;
+  for (const mark of text) {
+    if (mark === '"') quoted = !quoted;
+    else if (!quoted && mark === '\n') break;
+    else if (!quoted && counts.has(mark)) counts.set(mark, (counts.get(mark) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ',';
+}
+
 function rowsOf(text: string, from: DataFormat): string[][] {
-  const table =
+  // A CSV may have one column, which a search for tables would not take for one.
+  const rows =
     from === 'csv'
-      ? (readTables(text, {
-          delimiter: text.split('\n', 1)[0]?.includes('\t') ? '\t' : ',',
-        })[0] ?? readTables(text, { delimiter: ';' })[0])
-      : readTables(text)[0];
-  if (!table) throw new FileProblem('There is no table in this file.');
-  return table.rows;
+      ? readSeparated(text, delimiterOf(text))
+      : (readTables(text)[0]?.rows ?? []);
+  if (rows.length === 0) throw new FileProblem('There is no table in this file.');
+  return rows;
 }
 
 export function convertData(text: string, from: DataFormat, to: DataFormat): string {

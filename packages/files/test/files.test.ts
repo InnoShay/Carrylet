@@ -11,7 +11,7 @@ import { outputName, unique } from '../src/names.ts';
 import { passwordProblem, strengthOf } from '../src/password.ts';
 import { mergePdfs, picturesToPdf } from '../src/pdf.ts';
 import { lockPdf, tidyPdf, unlockPdf } from '../src/qpdf.ts';
-import { LIMITS, makeZip, openZip } from '../src/zip.ts';
+import { hasPassword, LIMITS, makeZip, openZip } from '../src/zip.ts';
 
 const bytes = (text: string) => Uint8Array.from(text, (mark) => mark.charCodeAt(0));
 const WASM = createRequire(import.meta.url).resolve(
@@ -158,6 +158,12 @@ describe('PDF', () => {
     );
   });
 
+  it('opens one that has only an owner password with an empty one', async () => {
+    const locked = await lockPdf(WASM, await two(), PASSWORD, '');
+    const opened = await unlockPdf(WASM, locked, '');
+    expect((await PDFDocument.load(opened)).getPageCount()).toBe(2);
+  });
+
   it('tidies without losing a page', async () => {
     const tidied = await tidyPdf(WASM, await two());
     expect((await PDFDocument.load(tidied)).getPageCount()).toBe(2);
@@ -187,13 +193,27 @@ describe('zip', () => {
     }
   });
 
+  it('says a zip is locked when any file in it is, not only the first', async () => {
+    const writer = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
+    await writer.add('folder/', undefined, { directory: true });
+    await writer.add('folder/a.txt', new TextReader('x'), { password: PASSWORD });
+    expect(await hasPassword(await writer.close())).toBe(true);
+    expect(await hasPassword(await makeZip(entries))).toBe(false);
+    expect(await hasPassword(new Blob(['not a zip']))).toBe(false);
+  });
+
   it('refuses paths that leave the folder, and zip bombs', async () => {
     const writer = new ZipWriter(new BlobWriter(), { useWebWorkers: false });
     await writer.add('../../evil.txt', new TextReader('x'));
     await expect(openZip(await writer.close())).rejects.toThrow(/outside its folder/);
     const zeros = new Blob([new Uint8Array(20 * 1024 * 1024)]);
     const bomb = await makeZip([{ name: 'z', blob: zeros }]);
-    await expect(openZip(bomb)).rejects.toThrow(/far too much/);
+    const strict = { ...LIMITS, large: 10 * 1024 ** 2 };
+    await expect(openZip(bomb, undefined, undefined, strict)).rejects.toThrow(
+      /far too much/,
+    );
+    // An ordinary log packs this tightly, so its own zip must open again.
+    expect((await openZip(bomb))[0]?.blob.size).toBe(zeros.size);
     await expect(
       openZip(bomb, undefined, undefined, { ...LIMITS, files: 0 }),
     ).rejects.toThrow(/too many/);
@@ -218,6 +238,31 @@ describe('joining', () => {
     const { text, mismatches } = mergeCsv(files('a,b\n1,2\n', 'b,c\n3,4\n'));
     expect(text.split('\r\n').slice(0, 3)).toEqual(['a,b,c', '1,2,', ',3,4']);
     expect(mismatches).toEqual(['f0.x has no column c.', 'f1.x has no column a.']);
+  });
+
+  it('keeps every CSV cell, including under repeated or missing names', () => {
+    const { text, mismatches } = mergeCsv(files('n,p,p\nann,1,2\n', 'n\nbo,extra\n'));
+    expect(text.split('\r\n').slice(0, 3)).toEqual([
+      'n,p,p,column 2',
+      'ann,1,2,',
+      'bo,,,extra',
+    ]);
+    expect(mismatches).toContain('f1.x has more cells than headings in some rows.');
+  });
+
+  it('says when a cell was made safe for spreadsheets', () => {
+    const { text, mismatches } = mergeCsv(files('tel\n+44 20\n'));
+    expect(text).toContain("'+44 20");
+    expect(mismatches.join()).toMatch(/starting with '/);
+  });
+
+  it('reads semicolon files whose numbers use commas', () => {
+    const csv = 'name;price;qty\napple;1,50;3\n';
+    expect(JSON.parse(convertData(csv, 'csv', 'json'))).toEqual([
+      { name: 'apple', price: '1,50', qty: '3' },
+    ]);
+    expect(convertData('name\nann\n', 'csv', 'json')).toContain('ann');
+    expect(mergeCsv(files(csv)).text).toContain('apple,"1,50",3');
   });
 
   it('joins lists, combines objects and shows clashes', () => {

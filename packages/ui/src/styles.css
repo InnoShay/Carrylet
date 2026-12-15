@@ -1352,3 +1352,7 @@ kbd {
 .hash {
   overflow-wrap: anywhere;
 }
+/* A block of a long result that is off screen is skipped by the browser. */
+.out > .chunk {
+  content-visibility: auto;
+}

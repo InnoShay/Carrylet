@@ -13,6 +13,21 @@ public struct JobOutput: Equatable, Sendable {
     self.files = files
     self.notes = notes
   }
+
+  /// Takes back the results of a job that was cancelled. Each is a new file this app made.
+  public func discard() {
+    for file in files { try? FileManager.default.removeItem(at: file) }
+  }
+
+  /// Moves a finished file into `folder`, or into `fallback` when that one cannot be written to.
+  public mutating func keep(_ made: URL, named name: String, in folder: URL, fallback: URL) throws {
+    do {
+      files.append(try OutputName.place(made, named: name, in: folder))
+    } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileWriteVolumeReadOnly {
+      files.append(try OutputName.place(made, named: name, in: fallback))
+      notes.append("That folder cannot be written to, so \(name) is in Downloads.")
+    }
+  }
 }
 
 /// What a job needs besides the files.
@@ -67,12 +82,16 @@ public struct NativeRunner: Sendable {
     }
 
     for (index, file) in request.files.enumerated() {
-      try Task.checkCancellation()
+      if Task.isCancelled {
+        output.discard()
+        throw CancellationError()
+      }
       do {
         let folder = work.appending(path: "\(index)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try await one(request, file, folder, into: &output)
       } catch is CancellationError {
+        output.discard()
         throw CancellationError()
       } catch {
         // One file that fails does not stop the rest.
@@ -89,12 +108,7 @@ public struct NativeRunner: Sendable {
     into output: inout JobOutput
   ) throws {
     let folder = request.folder ?? source.deletingLastPathComponent()
-    do {
-      output.files.append(try OutputName.place(made, named: name, in: folder))
-    } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileWriteVolumeReadOnly {
-      output.files.append(try OutputName.place(made, named: name, in: fallback))
-      output.notes.append("That folder cannot be written to, so \(name) is in Downloads.")
-    }
+    try output.keep(made, named: name, in: folder, fallback: fallback)
   }
 
   private func together(_ request: JobRequest, _ work: URL) async throws -> (URL, String, String?) {
@@ -260,8 +274,13 @@ public struct NativeRunner: Sendable {
       let inside = work.appending(path: "inside")
       try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
       try await DiskImage.unlock(source, password: request.password, into: inside)
-      for item in try FileManager.default.contentsOfDirectory(at: inside, includingPropertiesForKeys: nil) {
-        try save(item, named: item.lastPathComponent, beside: source, request, into: &output)
+      let items = try FileManager.default.contentsOfDirectory(at: inside, includingPropertiesForKeys: nil)
+      // Several things stay together in a new folder instead of landing loose.
+      if items.count > 1 {
+        let name = source.deletingPathExtension().lastPathComponent
+        try save(inside, named: name, beside: source, request, into: &output)
+      } else if let only = items.first {
+        try save(only, named: only.lastPathComponent, beside: source, request, into: &output)
       }
     default:
       throw FileFailure("That is not something this Mac can do.")

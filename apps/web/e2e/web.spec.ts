@@ -174,3 +174,12 @@ test('takes shared text without putting it in the address', async ({
   );
   expect(new URL(page.url()).search).toBe('');
 });
+
+test('a long result is all there, not only its start', async ({ page }) => {
+  await page.goto('/fix-json');
+  const rows = Array.from({ length: 6000 }, (_, i) => `"row ${i}"`).join(',');
+  await page.getByRole('textbox', { name: 'Your text' }).fill(`[${rows},]`);
+  const result = page.getByRole('region', { name: 'Result', exact: true });
+  await expect(result).toContainText('"row 5999"', { timeout: 15_000 });
+  await expect(result.locator('.chunk')).not.toHaveCount(0);
+});

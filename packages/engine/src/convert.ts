@@ -8,4 +8,4 @@ export type { Block, Inline, Item } from './clean-copy/tree.ts';
 export { plainText } from './clean-copy/tree.ts';
 export { type Node as JsonNode, readJson, writeJson } from './json/read.ts';
 export { readSeparated, readTables } from './table/read.ts';
-export { writeTable } from './table/write.ts';
+export { neutralise, writeTable } from './table/write.ts';

@@ -31,6 +31,7 @@ public struct PickedFile: Equatable, Identifiable, Sendable {
   public var kind: FileKind
   /// Asks for a password before anything can be read.
   public var locked: Bool
+  public var isFolder: Bool
 
   public var id: URL { url }
   public var name: String { url.lastPathComponent }
@@ -39,6 +40,7 @@ public struct PickedFile: Equatable, Identifiable, Sendable {
     self.url = url
     kind = FileKind(of: url)
     locked = Self.isLocked(url, kind: kind)
+    isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
   }
 
   private static func isLocked(_ url: URL, kind: FileKind) -> Bool {
@@ -46,13 +48,7 @@ public struct PickedFile: Equatable, Identifiable, Sendable {
     case .pdf:
       return CGPDFDocument(url as CFURL).map { $0.isEncrypted && !$0.unlockWithPassword("") } ?? false
     case .zip:
-      // Bit 0 of the flags of the first entry says it is encrypted.
-      guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
-      defer { try? handle.close() }
-      guard let head = try? handle.read(upToCount: 8), head.count == 8,
-        head.starts(with: [0x50, 0x4B, 0x03, 0x04])
-      else { return false }
-      return head[head.startIndex + 6] & 1 == 1
+      return zipIsLocked(url)
     case .dmg:
       // Encrypted images made by macOS start with these letters.
       guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
@@ -61,5 +57,26 @@ public struct PickedFile: Equatable, Identifiable, Sendable {
     default:
       return false
     }
+  }
+
+  /// True when any entry in the zip's table of contents is encrypted, wherever it comes.
+  private static func zipIsLocked(_ url: URL) -> Bool {
+    guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count >= 22 else { return false }
+    func number(_ at: Int, _ bytes: Int) -> Int {
+      guard at >= 0, at + bytes <= data.count else { return 0 }
+      return (0..<bytes).reduce(0) { $0 | Int(data[data.startIndex + at + $1]) << (8 * $1) }
+    }
+    // The end record sits in the last 64 KB or so, after any comment.
+    let lowest = max(0, data.count - 65_557)
+    guard let end = stride(from: data.count - 22, through: lowest, by: -1).first(where: {
+      number($0, 4) == 0x0605_4b50
+    }) else { return false }
+    var at = number(end + 16, 4)
+    for _ in 0..<number(end + 10, 2) {
+      guard number(at, 4) == 0x0201_4b50 else { break }
+      if number(at + 8, 2) & 1 == 1 { return true }
+      at += 46 + number(at + 28, 2) + number(at + 30, 2) + number(at + 32, 2)
+    }
+    return false
   }
 }

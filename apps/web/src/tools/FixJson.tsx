@@ -7,6 +7,7 @@ import { useJob } from '../engine/useJob.ts';
 import { jsonExample, strings, fixJsonStrings as words } from '../strings.ts';
 import { InputPane } from './InputPane.tsx';
 import { JsonTree } from './JsonTree.tsx';
+import { LongText } from './LongText.tsx';
 import { PaneTabs, type Shown } from './PaneTabs.tsx';
 import {
   CopyButton,
@@ -22,7 +23,6 @@ import { useCopyShortcut } from './useShortcut.ts';
 import { useSource } from './useSource.ts';
 
 // Drawing megabytes of text freezes a page, so only the start is shown.
-const SHOWN = 100_000;
 
 export function FixJson({ active, carried, onNotice, onSend }: ToolProps) {
   const input = useSource(carried, onNotice);
@@ -188,8 +188,7 @@ export function FixJson({ active, carried, onNotice, onSend }: ToolProps) {
           )}
           {out && out.text !== '' && view === 'text' && (
             <>
-              <div className="out">{out.text.slice(0, SHOWN)}</div>
-              {out.text.length > SHOWN && <p className="note">{words.startOnly}</p>}
+              <LongText text={out.text} />
             </>
           )}
           {out && out.text !== '' && view === 'tree' && (

@@ -1,5 +1,5 @@
 import { reorder } from '@carrylet/engine/shelf';
-import { HEAD_BYTES, isLockedPdf, isLockedZip, kindOf } from '@carrylet/files/kinds';
+import { HEAD_BYTES, isLockedPdf, kindOf } from '@carrylet/files/kinds';
 import { type Can, JOBS, type Job, offersFor } from '@carrylet/files/offers';
 import { passwordProblem, strengthOf } from '@carrylet/files/password';
 import { Icon } from '@carrylet/ui';
@@ -21,7 +21,11 @@ interface Item extends Source {
 async function itemFrom(file: File): Promise<Item> {
   const head = new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer());
   const kind = kindOf(file.name, head);
-  let locked = kind === 'zip' && isLockedZip(head);
+  let locked = false;
+  if (kind === 'zip') {
+    const { hasPassword } = await import('@carrylet/files/zip');
+    locked = await hasPassword(file);
+  }
   if (kind === 'pdf' && file.size <= LARGE) {
     locked = isLockedPdf(new Uint8Array(await file.arrayBuffer()));
   }
@@ -85,7 +89,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
     id.startsWith('shrink') || id.startsWith('pdf-') || id === 'pdf-smallest';
   const waiting = locking
     ? passwordProblem(first, second)
-    : unlocking && first === ''
+    : unlocking && first === '' && id !== 'unlock-pdf'
       ? words.password
       : undefined;
 
@@ -147,6 +151,8 @@ export function FileTools({ active, onNotice }: ToolProps) {
         control.signal,
         (done) => setProgress(done),
       );
+      // Cancelled, or the files changed while the last one was being done.
+      control.signal.throwIfAborted();
       if (made.print) print(made.print);
       setOutcome(made);
       setFirst('');
@@ -346,6 +352,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
                   </>
                 )}
                 {locking && <p className="note">{words.rule}</p>}
+                {id === 'unlock-pdf' && <p className="note">{words.emptyPassword}</p>}
                 {(locking || unlocking) && (
                   <label className="field">
                     {words.password}

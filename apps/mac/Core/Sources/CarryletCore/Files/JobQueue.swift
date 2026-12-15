@@ -79,6 +79,7 @@ public final class JobQueue {
           let output = try await work { done in
             Task { @MainActor [weak self] in self?.progressed(id, done) }
           }
+          if Task.isCancelled { output.discard() }
           state = Task.isCancelled ? .cancelled : .done(output)
         } catch is CancellationError {
           state = .cancelled

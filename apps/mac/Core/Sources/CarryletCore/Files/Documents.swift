@@ -23,7 +23,8 @@ public enum Documents {
   }
 
   public static func officePdf(_ program: URL, _ file: URL, into folder: URL) async throws -> URL {
-    try await Command.run(
+    // A document can point at pictures on the web; none of them is fetched.
+    try await Command.offline(
       program.path, ["--headless", "--convert-to", "pdf", "--outdir", folder.path, file.path])
     let made = folder.appending(path: OutputName.make(file, "pdf"))
     guard FileManager.default.fileExists(atPath: made.path) else {

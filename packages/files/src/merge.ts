@@ -1,10 +1,12 @@
 import {
   type JsonNode,
+  neutralise,
   readJson,
   readSeparated,
   writeJson,
   writeTable,
 } from '@carrylet/engine/convert';
+import { delimiterOf } from './data.ts';
 import { FileProblem } from './errors.ts';
 
 export interface Text {
@@ -38,25 +40,53 @@ export function mergeMarkdown(
   return list + parts.join('\n');
 }
 
+/** A name, and which of the columns so named it is. Repeated names stay apart. */
+const keysOf = (head: string[]): string[] => {
+  const seen = new Map<string, number>();
+  return head.map((name) => {
+    const nth = seen.get(name) ?? 0;
+    seen.set(name, nth + 1);
+    return JSON.stringify([name, nth]);
+  });
+};
+const nameOf = (key: string) => (JSON.parse(key) as [string, number])[0];
+
 /** Columns are matched by their names, not their places. */
 export function mergeCsv(files: Text[]): { text: string; mismatches: string[] } {
+  const longer: string[] = [];
   const tables = files.map(({ name, text }) => {
     const clean = text.replace(/^﻿/, '');
-    const first = clean.split('\n', 1)[0] ?? '';
-    const delimiter = [',', ';', '\t'].find((mark) => first.includes(mark)) ?? ',';
-    const [head, ...rows] = readSeparated(clean, delimiter);
+    const [head, ...rows] = readSeparated(clean, delimiterOf(clean));
     if (!head) throw new FileProblem(`${name} is empty.`);
-    return { name, head, rows };
+    // Cells past the last heading get a column of their own rather than being lost.
+    const width = rows.reduce((most, row) => Math.max(most, row.length), head.length);
+    if (width > head.length) {
+      longer.push(`${name} has more cells than headings in some rows.`);
+    }
+    const headings = Array.from(
+      { length: width },
+      (_, i) => head[i] ?? `column ${i + 1}`,
+    );
+    return { name, keys: keysOf(headings), rows };
   });
-  const columns = [...new Set(tables.flatMap(({ head }) => head))];
-  const mismatches = tables.flatMap(({ name, head }) => {
-    const missing = columns.filter((column) => !head.includes(column));
-    return missing.length > 0 ? [`${name} has no column ${missing.join(', ')}.`] : [];
+  const columns = [...new Set(tables.flatMap(({ keys }) => keys))];
+  const mismatches = tables.flatMap(({ name, keys }) => {
+    const missing = columns.filter((column) => !keys.includes(column)).map(nameOf);
+    return missing.length > 0
+      ? [`${name} has no column ${[...new Set(missing)].join(', ')}.`]
+      : [];
   });
-  const rows = tables.flatMap(({ head, rows: body }) =>
-    body.map((row) => columns.map((column) => row[head.indexOf(column)] ?? '')),
-  );
-  return { text: writeTable([columns, ...rows], 'csv', true), mismatches };
+  const rows = tables.flatMap(({ keys, rows: body }) => {
+    const places = columns.map((column) => keys.indexOf(column));
+    return body.map((row) => places.map((place) => row[place] ?? ''));
+  });
+  const all = [columns.map(nameOf), ...rows];
+  if (all.some((row) => row.some((cell) => neutralise(cell) !== cell))) {
+    longer.push(
+      "Cells a spreadsheet would run as formulas are saved starting with ' instead.",
+    );
+  }
+  return { text: writeTable(all, 'csv', true), mismatches: [...mismatches, ...longer] };
 }
 
 export interface Clash {

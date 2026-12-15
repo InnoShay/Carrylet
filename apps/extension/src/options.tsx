@@ -45,6 +45,11 @@ function Options() {
         checked={settings.personal}
         onChange={(personal) => void change({ personal })}
       />
+      <Toggle
+        label="Mask without asking"
+        checked={settings.auto}
+        onChange={(auto) => void change({ auto })}
+      />
       <label className="field">
         Words to always hide, separated by commas
         <textarea
