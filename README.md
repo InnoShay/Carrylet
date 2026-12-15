@@ -2,7 +2,9 @@
 
 Small tools for the things you move between apps. Your content stays on your device.
 
-Carrylet is a web app, a browser extension and a Mac app. It is not released yet.
+Carrylet is a web app, a browser extension and a Mac app. The web app is live at
+<https://carrylet.luckyjournals.workers.dev>. The extension and the Mac app are not
+released yet.
 
 ![The Carrylet web app](apps/web/public/preview/app.png)
 
