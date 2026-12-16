@@ -14,10 +14,21 @@ const TOOLS = [
   'file-tools',
 ];
 
+/**
+ * The words are in the page before its code is, so a key pressed early goes nowhere.
+ * The masked sample appears only once the code runs.
+ */
+async function running(page: Page) {
+  await expect(
+    page.getByRole('region', { name: 'Privacy' }).locator('pre'),
+  ).not.toBeEmpty();
+}
+
 /** The page as someone who asked for less motion sees it: no loader, nothing moving. */
 async function still(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await running(page);
 }
 
 test('holds its words before any code runs', async ({ request }) => {
@@ -180,6 +191,7 @@ test('says so when the work fails, instead of waiting for ever', async ({ browse
   const page = await context.newPage();
   await page.route(/engine\.worker/, (route) => route.abort());
   await page.goto('/');
+  await running(page);
   await page.getByRole('button', { name: 'Carry .env to Carrylet' }).press('Enter');
   await page.getByRole('button', { name: /Safe Paste/ }).click();
   const panel = page.getByRole('region', { name: 'Carrylet panel' });
