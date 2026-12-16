@@ -66,10 +66,12 @@ const toolPages = (): Plugin => ({
       }
       return [...files];
     };
-    for (const { path, title, needs: names } of PAGES) {
-      const links = needs(names)
+    const preload = (names: string[]) =>
+      needs(names)
         .map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`)
         .join('');
+    for (const { path, title, needs: names } of PAGES) {
+      const links = preload(names);
       this.emitFile({
         type: 'asset',
         fileName: `${path.slice(1)}.html`,
@@ -78,6 +80,11 @@ const toolPages = (): Plugin => ({
           .replace('</head>', `${links}</head>`),
       });
     }
+    // Last, so that the other pages are not asked to fetch the home page's code.
+    index.source = String(index.source).replace(
+      '</head>',
+      `${preload(['Landing'])}</head>`,
+    );
   },
 });
 

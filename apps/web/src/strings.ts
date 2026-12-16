@@ -1,8 +1,6 @@
 export const strings = {
   name: 'Carrylet',
   line: 'Small tools for the things you move between apps. Your content stays on your device.',
-  status: 'Early version. Seven text tools work; more are being built.',
-  open: 'Open in browser',
 
   onDevice: 'on this device',
   tools: 'Tools',

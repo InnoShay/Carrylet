@@ -38,6 +38,8 @@ const OFFER_CANCEL = 2000;
 /** Runs the engine off the page's thread. Pass a memoised job, or null for none. */
 export function useJob<K extends Job['kind']>(
   job: Extract<Job, { kind: K }> | null,
+  /** False for a demonstration, which is not a use of the tool. */
+  counts = true,
 ): JobState<Outcome<K>> {
   const worker = useRef<Worker | null>(null);
   const busy = useRef(false);
@@ -79,7 +81,7 @@ export function useJob<K extends Job['kind']>(
           for (const timer of timers) clearTimeout(timer);
           setSettled({ job, data: event.data });
           const tool = COUNTED[job.kind];
-          if (tool && !counted.current) {
+          if (counts && tool && !counted.current) {
             counted.current = true;
             count('error' in Object(event.data) ? 'error' : 'run', tool);
           }
@@ -89,7 +91,7 @@ export function useJob<K extends Job['kind']>(
           stop.current();
           setSettled(undefined);
           setFailed(job);
-          count('error', COUNTED[job.kind]);
+          if (counts) count('error', COUNTED[job.kind]);
         };
         worker.current.postMessage(job);
       }, TYPING_PAUSE),
@@ -99,7 +101,7 @@ export function useJob<K extends Job['kind']>(
     return () => {
       for (const timer of timers) clearTimeout(timer);
     };
-  }, [job]);
+  }, [job, counts]);
 
   const current = job !== null && settled?.job === job;
   const working = job !== null && !current && failed !== job && cancelled !== job;

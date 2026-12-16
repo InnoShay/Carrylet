@@ -21,6 +21,7 @@
     "heic-to": "1.6.7",
     "html-to-image": "1.11.13",
     "mediabunny": "1.66.3",
+    "motion": "15.0.2",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",

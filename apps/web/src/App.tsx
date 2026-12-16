@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Changelog, Home, Privacy } from './pages/Content.tsx';
+import { Changelog, Privacy } from './pages/Content.tsx';
 import { Frame } from './pages/Frame.tsx';
 import { Download, Extension } from './pages/Get.tsx';
-import { HOME, INFO_ROUTES, type InfoName } from './routes.ts';
+import { INFO_ROUTES, type InfoName } from './routes.ts';
 
 const Workspace = lazy(async () => ({
   default: (await import('./Workspace.tsx')).Workspace,
@@ -25,13 +25,6 @@ const BODIES: Record<InfoName, () => React.ReactNode> = {
 
 export function App() {
   const path = location.pathname.replace(/(\/index\.html|\/)$/, '') || '/';
-  if (path === '/') {
-    return (
-      <Frame path={path} heading={HOME.heading} line={HOME.description}>
-        <Home />
-      </Frame>
-    );
-  }
   const info = (Object.keys(INFO_ROUTES) as InfoName[]).find(
     (name) => INFO_ROUTES[name].path === path,
   );
