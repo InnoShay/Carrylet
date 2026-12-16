@@ -19,6 +19,7 @@ import { HOW_TOS, INFO_ROUTES, TOOL_ROUTES } from './routes.ts';
 import { local, read, write } from './storage.ts';
 import { appStrings, strings } from './strings.ts';
 import { switchTheme } from './theme.ts';
+import { ITEMS } from './toolList.ts';
 import { ToolBoundary } from './tools/ToolBoundary.tsx';
 import type { ToolName, ToolProps } from './tools/tool.ts';
 import { loadVault } from './tools/vault.ts';
@@ -52,25 +53,6 @@ const TOOLS = {
     default: (await import('./tools/FileTools.tsx')).FileTools,
   })),
 };
-
-const item = (id: ToolName, name: string, icon: DockItem['icon']) => ({
-  id,
-  name,
-  icon,
-  href: TOOL_ROUTES[id].path,
-});
-
-const ITEMS: (DockItem & { id: ToolName })[] = [
-  item('clean-copy', 'Clean Copy', 'clean'),
-  item('safe-paste', 'Safe Paste', 'safe'),
-  item('what-changed', 'What Changed', 'diff'),
-  item('fix-json', 'Fix JSON', 'json'),
-  item('table-mover', 'Table Mover', 'table'),
-  item('log-trim', 'Log Trim', 'logs'),
-  item('chat-card', 'Chat Card', 'card'),
-  item('screenshot-shelf', 'Screenshot Shelf', 'shots'),
-  item('file-tools', 'File Tools', 'files'),
-];
 
 const COUNTED = {
   'clean-copy': 'cleanCopy',

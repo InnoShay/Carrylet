@@ -1,6 +1,7 @@
 // Run at build time only: the words of each page, as real HTML before any code runs.
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Changelog, Home, HowToSteps, Privacy } from './pages/Content.tsx';
+import { Landing } from './landing/Landing.tsx';
+import { Changelog, HowToSteps, Privacy } from './pages/Content.tsx';
 import { Frame } from './pages/Frame.tsx';
 import { Download, Extension } from './pages/Get.tsx';
 import { HOME, HOW_TOS, INFO_ROUTES, type Route, TOOL_ROUTES } from './routes.ts';
@@ -37,7 +38,13 @@ const INFO = {
 };
 
 export const pages: Page[] = [
-  page(HOME, <Home />),
+  // The home page has its own header and footer.
+  {
+    route: HOME,
+    file: 'index.html',
+    image: 'index',
+    body: renderToStaticMarkup(<Landing />),
+  },
   ...Object.values(TOOL_ROUTES).map((route) => page(route)),
   ...(Object.keys(INFO_ROUTES) as (keyof typeof INFO)[]).map((name) =>
     page(INFO_ROUTES[name], INFO[name], 'index'),

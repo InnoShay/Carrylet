@@ -1,19 +1,5 @@
-import { TOOL_ROUTES } from '../routes.ts';
 import { strings } from '../strings.ts';
 import type { HowTo } from './text.ts';
-
-export function Home() {
-  return (
-    <>
-      <p>{strings.status}</p>
-      <p>
-        <a className="btn btn-primary" href={TOOL_ROUTES.app.path}>
-          {strings.open}
-        </a>
-      </p>
-    </>
-  );
-}
 
 export function HowToSteps({ howTo }: { howTo: HowTo }) {
   return (

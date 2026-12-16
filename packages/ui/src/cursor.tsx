@@ -4,7 +4,7 @@ const WANTED =
   '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 
 /** A dot with a trailing ring, for a mouse or trackpad only. */
-export function Cursor() {
+export function Cursor({ dragLabel }: { dragLabel?: string }) {
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const [wanted, setWanted] = useState(false);
@@ -42,7 +42,12 @@ export function Cursor() {
       y = event.clientY;
       if (dot.current) dot.current.style.transform = `translate(${x}px, ${y}px)`;
       const target = event.target as Element;
-      ring.current?.classList.toggle('on-link', !!target.closest('a, button, label'));
+      const grab = !!target.closest('[data-cursor="grab"]');
+      ring.current?.classList.toggle('on-grab', grab);
+      ring.current?.classList.toggle(
+        'on-link',
+        !grab && !!target.closest('a, button, label, summary'),
+      );
       frame ||= requestAnimationFrame(follow);
     };
     addEventListener('pointermove', move);
@@ -61,7 +66,9 @@ export function Cursor() {
         className="cur-ring"
         ref={ring}
         style={{ transform: 'translate(-100px, -100px)' }}
-      />
+      >
+        {dragLabel && <span>{dragLabel}</span>}
+      </div>
     </div>
   );
 }

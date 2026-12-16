@@ -841,6 +841,26 @@ mark {
   background: var(--lapis-soft);
   border-color: transparent;
 }
+/* Over something that can be carried, the ring becomes a disc that says so. */
+.cur-ring {
+  place-items: center;
+  font: 600 11px / 1 var(--f-ui);
+  color: #fff;
+}
+.cur-ring span {
+  display: none;
+}
+.has-cursor .cur-ring.on-grab {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  background: rgba(10, 12, 28, 0.82);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.cur-ring.on-grab span {
+  display: block;
+}
 .has-cursor,
 .has-cursor * {
   cursor: none !important;

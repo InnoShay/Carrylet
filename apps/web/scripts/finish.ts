@@ -39,7 +39,13 @@ for (const { route, file, image, body } of pages) {
       (_, start) => start + description,
     )
     .replace('</head>', () => `${head}</head>`)
+    // A small classic script, so that it runs before the first picture of the page.
+    .replace(/<meta charset="utf-8"\s*\/?>/, (start) =>
+      file === 'index.html' ? `${start}<script src="/boot.js"></script>` : start,
+    )
     .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+  if (file === 'index.html' && !html.includes('/boot.js'))
+    throw new Error('No place for the loader cover');
   if (!html.includes(body)) throw new Error(`No place for the words in ${file}`);
   writeFileSync(at, html);
 }
