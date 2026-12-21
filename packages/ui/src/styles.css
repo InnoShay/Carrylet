@@ -486,6 +486,20 @@ h3 {
 .pane-f .grow {
   flex: 1;
 }
+/* The main action stays above the dock, however long the pane is. */
+@media (min-width: 720px) and (min-height: 561px) {
+  /* Keyboard focus scrolls clear of the footer and the dock. */
+  html:has(.pane .primary-slot) {
+    scroll-padding-bottom: 160px;
+  }
+  .pane > .pane-f:has(.primary-slot) {
+    position: sticky;
+    bottom: 92px;
+    z-index: 5;
+    border-radius: var(--r-3);
+    background: var(--surface);
+  }
+}
 .pane textarea.in {
   width: 100%;
   height: 100%;
@@ -1129,6 +1143,7 @@ kbd {
   flex: none;
 }
 .field input[type="range"] {
+  accent-color: var(--lapis);
   padding: 0;
   border: 0;
   background: none;
@@ -1159,12 +1174,14 @@ kbd {
   font-size: 1.15rem;
 }
 .page ul,
+.page ol,
 .howto ol {
   padding-left: 1.3em;
 }
 .page ul {
   list-style: disc;
 }
+.page ol,
 .howto ol {
   list-style: decimal;
 }
