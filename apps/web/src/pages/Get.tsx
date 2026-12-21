@@ -1,24 +1,53 @@
-import { release } from '../release.ts';
+import { useState } from 'react';
+import { type Release, release } from '../release.ts';
 
 const REPOSITORY = 'https://github.com/InnoShay/Carrylet';
 const LATEST = `${REPOSITORY}/releases/latest/download`;
 
-export function Download() {
+/** A Mac file is no use on a phone, so the address is offered to take to the Mac. */
+function CopyLink() {
+  const [said, setSaid] = useState('');
+  return (
+    <p className="phone-only">
+      <button
+        type="button"
+        className="btn btn-glass"
+        onClick={async () => {
+          // Written directly: taking the address is not a use of any tool, so it is not counted.
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            setSaid('Copied. Open it on your Mac.');
+          } catch {
+            setSaid(
+              `Type this on your Mac: ${window.location.host}${window.location.pathname}`,
+            );
+          }
+        }}
+      >
+        Copy the link to open on your Mac
+      </button>
+      <span role="status"> {said}</span>
+    </p>
+  );
+}
+
+export function Download({ latest = release }: { latest?: Release | null }) {
   return (
     <>
-      {release ? (
+      {latest ? (
         <>
           <p>
             <a className="btn btn-primary" href={`${LATEST}/Carrylet.dmg`}>
               Download for Mac
             </a>
           </p>
+          <CopyLink />
           <p>
-            Version {release.version}, {(release.bytes / 1_000_000).toFixed(0)} MB, for
+            Version {latest.version}, {(latest.bytes / 1_000_000).toFixed(0)} MB, for
             macOS 14 or newer.
           </p>
           <p>
-            SHA-256: <code className="hash">{release.sha256}</code>
+            SHA-256: <code className="hash">{latest.sha256}</code>
           </p>
           <h2>The first time you open it</h2>
           <p>

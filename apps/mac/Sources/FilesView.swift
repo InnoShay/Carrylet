@@ -175,6 +175,9 @@ struct FilesView: View {
         }
         .onDrag { NSItemProvider(contentsOf: file) ?? NSItemProvider() }
       }
+      if output.isBeside(model.extras[job.id]?.request ?? []) {
+        Text("Saved beside the original. Drag it from here.").font(.caption).foregroundStyle(.secondary)
+      }
       ForEach(output.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
       extra(job.id)
     }

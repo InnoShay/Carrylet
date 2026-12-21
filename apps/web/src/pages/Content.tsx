@@ -81,7 +81,7 @@ export function Privacy() {
 export function Changelog() {
   return (
     <>
-      <h2>Not released yet</h2>
+      <h2>Web app, December 2026</h2>
       <ul>
         <li>
           Seven tools for text: clean, mask, compare, repair, tables, logs and picture
@@ -97,7 +97,11 @@ export function Changelog() {
           Screenshot Shelf: collect pictures and send them as one image, PDF or zip.
         </li>
         <li>Settings, with export and import.</li>
-        <li>A browser extension that checks pastes into AI chats. Not in a store yet.</li>
+        <li>A home page that shows what each tool does.</li>
+      </ul>
+      <h2>Not released yet</h2>
+      <ul>
+        <li>A browser extension that checks pastes into AI chats, and a Mac app.</li>
       </ul>
     </>
   );

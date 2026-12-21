@@ -21,3 +21,4 @@ samples/private/
 dist-ssr/
 .build/
 dist-release/
+apps/web/src/release.json.next

@@ -1376,3 +1376,13 @@ kbd {
 .out > .chunk {
   content-visibility: auto;
 }
+
+/* For what only makes sense on a phone. */
+.phone-only {
+  display: none;
+}
+@media (pointer: coarse) and (max-width: 719px), (pointer: coarse) and (max-height: 500px) {
+  .phone-only {
+    display: block;
+  }
+}

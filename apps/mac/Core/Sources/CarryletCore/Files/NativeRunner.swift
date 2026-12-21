@@ -14,6 +14,13 @@ public struct JobOutput: Equatable, Sendable {
     self.notes = notes
   }
 
+  /// True only when the originals share a folder and every result is in it.
+  public func isBeside(_ originals: [URL]) -> Bool {
+    let folders = Set(originals.map { $0.deletingLastPathComponent().standardizedFileURL.path })
+    guard folders.count == 1, !files.isEmpty else { return false }
+    return files.allSatisfy { folders.contains($0.deletingLastPathComponent().standardizedFileURL.path) }
+  }
+
   /// Takes back the results of a job that was cancelled. Each is a new file this app made.
   public func discard() {
     for file in files { try? FileManager.default.removeItem(at: file) }
