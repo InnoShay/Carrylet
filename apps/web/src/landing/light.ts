@@ -7,6 +7,17 @@ vec3 a=vec3(.36,.42,1.),b=vec3(1.,.62,.77),c=vec3(1.,.79,.47),d=vec3(.44,.89,.84
 vec3 col=mix(a,b,smoothstep(-1.4,1.4,w));col=mix(col,c,smoothstep(.2,1.8,n(p*.7+3.)));col=mix(col,d,smoothstep(.6,1.9,n(p*.55-2.)));
 float al=ray*.55+smoothstep(-.2,2.,w)*.2;gl_FragColor=vec4(col,al*smoothstep(0.,.55,u.y)*(dk>.5?.5:.8));}`;
 
+export const drawnInSoftware = (renderer: string): boolean =>
+  /swiftshader|llvmpipe|softpipe|basic render|software/i.test(renderer);
+
+/** Some browsers give only a general name unless asked for the real one. */
+function rendererOf(gl: WebGLRenderingContext): string {
+  const name = String(gl.getParameter(gl.RENDERER));
+  if (name !== 'WebKit WebGL') return name;
+  const real = gl.getExtension('WEBGL_debug_renderer_info');
+  return real ? String(gl.getParameter(real.UNMASKED_RENDERER_WEBGL)) : name;
+}
+
 /**
  * Soft spectral light, like sun through glass. Without WebGL the canvas keeps the
  * gradient its style gives it. Returns the way to stop it.
@@ -18,8 +29,10 @@ export function drawLight(canvas: HTMLCanvasElement, still: boolean): () => void
     premultipliedAlpha: false,
     failIfMajorPerformanceCaveat: true,
   });
-  const program = gl?.createProgram();
-  if (!gl || !program) return () => {};
+  // Not every browser counts a software renderer as that caveat, so ask its name too.
+  if (!gl || drawnInSoftware(rendererOf(gl))) return () => {};
+  const program = gl.createProgram();
+  if (!program) return () => {};
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
     [gl.FRAGMENT_SHADER, FRAGMENT],
