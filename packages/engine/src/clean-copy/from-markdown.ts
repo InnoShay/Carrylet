@@ -75,17 +75,19 @@ function taskItem(blocks: Block[]): Item {
 }
 
 const PIECE = 100_000;
+// What the parser counts as blank; other kinds of space are ordinary characters to it.
+const SPACES = /^[ \t]*$/;
 // A code fence that is indented or inside a list or quote can end with its container, and a
-// link definition may be used anywhere. Text with either is read in one go.
-const KEEP_WHOLE =
-  /^(?:[ \t]+|[ \t]{0,40}(?:(?:[-*+>]|\d{1,9}[.)])[ \t]{0,4}){1,8})(?:```|~~~)|^ {0,3}\[[^\]\n]{1,999}\]:/m;
+// link definition (anything holding "]:") may be used anywhere. Such text is read in one go.
+const KEEP_WHOLE = /^(?=[ \t\-*+>0-9])[ \t\-*+>0-9.)]{1,40}(?:```|~~~)|\]:/m;
 
 /**
  * Cuts a long text before a heading or a plain paragraph that follows a blank line, where
  * no list, quote or table can still be open. Each part's tokens can then be thrown away
  * before the next part is read.
  */
-export function pieces(markdown: string, size = PIECE): string[] {
+export function pieces(input: string, size = PIECE): string[] {
+  const markdown = input.includes('\r') ? input.replace(/\r\n?/g, '\n') : input;
   if (markdown.length <= size || KEEP_WHOLE.test(markdown)) return [markdown];
   const found: string[] = [];
   let from = 0;
@@ -97,14 +99,14 @@ export function pieces(markdown: string, size = PIECE): string[] {
     const line = markdown.slice(at, end < 0 ? markdown.length : end);
     const [, mark = '', rest = ''] = /^(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
     if (fence) {
-      if (mark.startsWith(fence) && !rest.trim()) fence = '';
+      if (mark.startsWith(fence) && SPACES.test(rest)) fence = '';
     } else if (mark && !(mark.startsWith('`') && rest.includes('`'))) {
       fence = mark;
     } else if (blank && at - from >= size && /^(?:#{1,6}[ \t]|\p{L})/u.test(line)) {
       found.push(markdown.slice(from, at));
       from = at;
     }
-    blank = !fence && line.trim() === '';
+    blank = !fence && SPACES.test(line);
     at = next;
   }
   found.push(markdown.slice(from));

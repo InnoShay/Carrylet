@@ -375,7 +375,7 @@ export function ScreenshotShelf({ active, onNotice }: ToolProps) {
               className="btn btn-glass"
               disabled={captions === ''}
               onClick={async () => {
-                if (await copy(captions)) onNotice(strings.copied);
+                if (await copy(captions, undefined, true)) onNotice(strings.copied);
                 else downloadText('captions.txt', captions, 'text/plain');
               }}
             >

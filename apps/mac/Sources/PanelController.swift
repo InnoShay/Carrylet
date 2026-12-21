@@ -222,7 +222,8 @@ final class PanelController {
     if !dragging {
       dragging = true
       picked = files.map { PickedFile($0) }
-      model.dragTiles = PanelTile.tiles(for: picked, order: jobOrder)
+      model.dragTiles = PanelTile.tiles(
+        for: picked, order: jobOrder, python: Addon.bundledPython != nil)
       model.dragTitle = model.dragTiles.isEmpty ? "We can't read this kind of file yet" : "Drop on a tile"
       model.selected = -1
       send(.dragIn)

@@ -143,10 +143,18 @@ final class FilesModel {
     id = queue.add(title) { [weak self, content, addons] progress in
       var request = request
       if action.engine == .pandoc, request.pandoc == nil {
-        request.pandoc = try await Self.fetch(addon, into: addons)
+        if let ready = addon?.installed(in: addons) {
+          request.pandoc = ready
+        } else {
+          request.pandoc = try await Self.fetch(addon, into: addons)
+        }
       }
       if action.engine == .python, request.python == nil {
-        request.python = try await Self.fetch(addon, into: addons)
+        if let ready = addon?.installed(in: addons) {
+          request.python = ready
+        } else {
+          request.python = try await Self.fetch(addon, into: addons)
+        }
       }
       var worked = false
       defer { if !Task.isCancelled { self?.onFinished(worked) } }

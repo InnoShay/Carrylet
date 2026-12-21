@@ -41,9 +41,9 @@ final class ToolWindow {
     Task {
       try? await Task.sleep(for: .milliseconds(150))
       let source = CGEventSource(stateID: .combinedSessionState)
+      let code = PasteKey.code()
       for down in [true, false] {
-        // 9 is the V key.
-        let key = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: down)
+        let key = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
         key?.flags = .maskCommand
         key?.post(tap: .cghidEventTap)
       }

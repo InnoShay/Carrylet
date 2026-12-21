@@ -3,7 +3,8 @@ import Foundation
 /// The only things the web screens may ask the app for.
 public enum BridgeRequest: Equatable, Sendable {
   case readClipboard
-  case writeClipboard(text: String, html: String?)
+  /// `aside`: something other than the result, so it is not pasted for the person.
+  case writeClipboard(text: String, html: String?, aside: Bool = false)
   case writeImage(png: Data)
   /// Text that was waiting for the tool that has just opened.
   case incoming
@@ -27,7 +28,7 @@ public enum BridgeRequest: Equatable, Sendable {
       }
       let html = message["html"] as? String
       if let html, html.utf8.count > Self.textLimit { return nil }
-      self = .writeClipboard(text: text, html: html)
+      self = .writeClipboard(text: text, html: html, aside: message["aside"] as? Bool ?? false)
     case "writeImage":
       guard let encoded = message["png"] as? String, encoded.utf8.count <= Self.imageLimit,
         let png = Data(base64Encoded: encoded), png.starts(with: Self.pngStart)

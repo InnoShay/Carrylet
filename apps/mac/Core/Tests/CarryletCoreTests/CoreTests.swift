@@ -42,6 +42,9 @@ private func temporaryFolder() throws -> URL {
   #expect(BridgeRequest(["type": "incoming"]) == .incoming)
   #expect(
     BridgeRequest(["type": "writeClipboard", "text": "a"]) == .writeClipboard(text: "a", html: nil))
+  #expect(
+    BridgeRequest(["type": "writeClipboard", "text": "a", "aside": true])
+      == .writeClipboard(text: "a", html: nil, aside: true))
   let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1])
   #expect(
     BridgeRequest(["type": "writeImage", "png": png.base64EncodedString()])
@@ -232,4 +235,22 @@ private func temporaryFolder() throws -> URL {
   let output = try await NativeRunner().run(
     JobRequest(action: action, files: [PickedFile(slides)], python: stand)) { _ in }
   #expect(output.files.map(\.lastPathComponent) == ["talk.md"])
+}
+
+@Test func aFileWithNoExtensionGetsNoTrailingDot() {
+  #expect(ShelfRules.fileName("Login bug", 0, "") == "login-bug-01")
+}
+
+@Test func thePanelOffersWhatThePythonPackCanDo() {
+  func tiles(_ names: [String], _ python: Bool) -> [PanelTile] {
+    PanelTile.tiles(for: names.map { PickedFile(URL(filePath: "/nowhere/\($0)")) }, python: python)
+  }
+  #expect(tiles(["a.pptx"], true).contains(.job(.convert)))
+  #expect(!tiles(["a.pptx"], false).contains(.job(.convert)))
+  #expect(tiles(["a.docx", "b.docx"], true).contains(.job(.merge)))
+}
+
+@Test func findsTheKeyThatTypesVInTheLayoutInUse() {
+  #expect(PasteKey.code(layout: "com.apple.keylayout.US") == 9)
+  #expect(PasteKey.code(layout: "com.apple.keylayout.Dvorak") == 47)
 }

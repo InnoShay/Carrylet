@@ -12,7 +12,8 @@ public enum ShelfRules {
 
   public static func fileName(_ set: String, _ index: Int, _ ext: String) -> String {
     let name = slug(set)
-    return "\(name.isEmpty ? "screenshot" : name)-\(String(format: "%02d", index + 1)).\(ext)"
+    let numbered = "\(name.isEmpty ? "screenshot" : name)-\(String(format: "%02d", index + 1))"
+    return ext.isEmpty ? numbered : "\(numbered).\(ext)"
   }
 
   public static func captions(_ shots: [Shot]) -> String {

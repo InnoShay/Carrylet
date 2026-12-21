@@ -92,11 +92,18 @@ public struct Addon: Equatable, Sendable {
     defer { try? FileManager.default.removeItem(at: staging) }
     try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
     try await Command.run("/usr/bin/ditto", ["-x", "-k", download.path, staging.path])
+    // Another job may have set it up meanwhile, and may be running it.
+    if let program = installed(in: folder) { return program }
     let final = folder.appending(path: "\(id)-\(version)")
     try? FileManager.default.removeItem(at: final)
     try FileManager.default.moveItem(at: staging, to: final)
     guard let program = installed(in: folder) else {
       throw FileFailure("The add-on could not be set up.")
+    }
+    // An update brings its own copy, so earlier ones are only taking up room.
+    let others = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    for name in others where name.hasPrefix("\(id)-") && name != "\(id)-\(version)" {
+      try? FileManager.default.removeItem(at: folder.appending(path: name))
     }
     return program
   }

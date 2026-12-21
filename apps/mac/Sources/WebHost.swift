@@ -38,9 +38,9 @@ final class WebHost: NSObject {
     case .readClipboard:
       guard case .text(let text, let html) = clipboard.read() else { return nil }
       return html.map { ["text": text, "html": $0] } ?? ["text": text]
-    case .writeClipboard(let text, let html):
+    case .writeClipboard(let text, let html, let aside):
       let written = clipboard.write(text, html: html)
-      if written { onCopied() }
+      if written && !aside { onCopied() }
       return written
     case .writeImage(let png):
       let written = clipboard.writeImage(png)

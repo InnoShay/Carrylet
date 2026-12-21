@@ -361,7 +361,11 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
                   <QuietButton
                     onClick={async () => {
                       if (blocked) return onNotice(words.blocked);
-                      onNotice((await copy(alt)) ? strings.copied : strings.copyByHand);
+                      onNotice(
+                        (await copy(alt, undefined, true))
+                          ? strings.copied
+                          : strings.copyByHand,
+                      );
                     }}
                   >
                     {words.copyAlt}

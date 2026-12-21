@@ -114,7 +114,11 @@ export function JsonTree({
                 className="path"
                 aria-label={`${words.copyPath} ${row.path}`}
                 onClick={async () =>
-                  onNotice((await copy(row.path)) ? strings.copied : strings.copyByHand)
+                  onNotice(
+                    (await copy(row.path, undefined, true))
+                      ? strings.copied
+                      : strings.copyByHand,
+                  )
                 }
               >
                 {words.copyPath}
