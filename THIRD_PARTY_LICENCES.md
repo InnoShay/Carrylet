@@ -17,6 +17,7 @@ Written by `pnpm run licences`.
 | @types/dom-mediacapture-transform | 0.1.12 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/dom-mediacapture-transform |
 | @types/dom-webcodecs | 0.1.13 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/dom-webcodecs |
 | @types/node | 26.6.12 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node |
+| @types/trusted-types | 2.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types |
 | @xmldom/xmldom | 0.8.15 | MIT | https://github.com/xmldom/xmldom |
 | @zip.js/zip.js | 2.25.1 | BSD-3-Clause | https://gildas-lormeau.github.io/zip.js |
 | base64-js | 1.5.1 | MIT | https://github.com/beatgammit/base64-js |
@@ -25,6 +26,7 @@ Written by `pnpm run licences`.
 | diff | 9.0.0 | BSD-3-Clause | https://github.com/kpdecker/jsdiff#readme |
 | dingbat-to-unicode | 1.0.2 | BSD-2-Clause | https://github.com/mwilliamson/dingbat-to-unicode#readme |
 | docx | 9.16.1 | MIT | https://docx.js.org |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) | https://github.com/cure53/DOMPurify |
 | duck | 0.1.12 | BSD | https://github.com/mwilliamson/duck.js#readme |
 | entities | 8.1.0, 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities#readme |
 | fflate | 0.8.4 | MIT | https://101arrowz.github.io/fflate |

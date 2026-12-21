@@ -34,6 +34,7 @@ final class MenuBar: NSObject {
     menu.addItem(.separator())
     menu.addItem(entry("Settings…", #selector(settings)))
     menu.addItem(entry("Set up again…", #selector(setup)))
+    menu.addItem(entry("Report a problem…", #selector(report)))
     menu.addItem(
       NSMenuItem(
         title: "Quit Carrylet", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -52,6 +53,13 @@ final class MenuBar: NSObject {
     let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
     entry.target = self
     return entry
+  }
+
+  /// Opens a filled-in issue the person reads before sending. It never holds content.
+  @objc private func report() {
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    guard let address = ProblemReport.address(version: version ?? "unknown") else { return }
+    NSWorkspace.shared.open(address)
   }
 
   @objc private func panel() { onPanel() }

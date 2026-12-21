@@ -1,0 +1,20 @@
+name: Health
+
+# Once a day, asks the live site whether it is still answering.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the live site
+        env:
+          SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://carrylet.luckyjournals.workers.dev' }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-all-errors "$SITE_URL/" > /dev/null
+          curl --fail --silent --show-error --retry 3 --retry-all-errors "$SITE_URL/api/v1/health" | grep -q '"ok":true'

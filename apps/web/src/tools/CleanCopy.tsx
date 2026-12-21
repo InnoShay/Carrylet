@@ -1,5 +1,6 @@
 import type { CleanCopyOptions, Destination } from '@carrylet/engine';
 import { Icon, SegmentedControl, Toggle } from '@carrylet/ui';
+import DOMPurify from 'dompurify';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { copy, download, selectAll } from '../clipboard.ts';
 import type { Job } from '../engine/engine.worker.ts';
@@ -21,6 +22,10 @@ const KEY = 'carrylet.destination';
 
 const savedDestination = (): Destination =>
   DESTINATIONS.find((item) => item.id === read(local, KEY))?.id ?? 'whatsapp';
+
+/** Pictures and styles are left out, so showing a preview can never fetch anything. */
+const safeHtml = (html: string) =>
+  DOMPurify.sanitize(html, { FORBID_TAGS: ['img', 'style'], FORBID_ATTR: ['style'] });
 
 export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
   const [source, setSource] = useState<Source>({ text: '' });
@@ -175,14 +180,14 @@ export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
                 {out.html === undefined ? (
                   <div className="out">{out.text}</div>
                 ) : (
-                  // The engine writes this HTML itself: text is escaped and only web and mail links are kept.
+                  // The engine escapes all text in this HTML; it is cleaned again before being shown.
                   // biome-ignore lint/a11y/useKeyWithClickEvents: only stops a preview link from leaving the page
                   // biome-ignore lint/a11y/noStaticElementInteractions: as above
                   <div
                     className="out prose"
                     onClick={(event) => event.preventDefault()}
                     // biome-ignore lint/security/noDangerouslySetInnerHtml: as above
-                    dangerouslySetInnerHTML={{ __html: out.html }}
+                    dangerouslySetInnerHTML={{ __html: safeHtml(out.html) }}
                   />
                 )}
               </div>

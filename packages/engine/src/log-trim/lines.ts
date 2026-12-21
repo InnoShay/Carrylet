@@ -27,6 +27,16 @@ const FRAME =
 const LIBRARY =
   /node_modules|node:internal|\bnode:\w|site-packages|dist-packages|[/\\]lib[/\\]python|<frozen |^\s*at (?:java|javax|jdk|sun|kotlin|scala|android|androidx|dalvik|org\.(?:springframework|apache|hibernate|junit)|com\.(?:sun|google|android))[./]|[/\\](?:usr[/\\]lib|System[/\\]Library)[/\\]|\b(?:CoreFoundation|UIKitCore|libdispatch|libsystem)/;
 
+// A time, a level or a package tool's own prefix at the start of a line.
+const STAMPED =
+  /\d{1,2}:\d{2}:\d{2}|\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b|^\s*(?:npm|yarn|pnpm) |^[VDIWEF]\//;
+
+/** Whether the line looks like it came from a known kind of log. */
+export function inKnownShape(line: string): boolean {
+  const head = line.slice(0, 200);
+  return STAMPED.test(head) || FRAME.test(head);
+}
+
 export interface Kind {
   error: boolean;
   warning: boolean;

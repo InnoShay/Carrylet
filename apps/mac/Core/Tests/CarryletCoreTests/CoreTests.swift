@@ -135,3 +135,11 @@ private func temporaryFolder() throws -> URL {
   try Data(count: DroppedFile.limit + 1).write(to: text)
   #expect(throws: DroppedFile.Problem.tooBig) { try DroppedFile.text(of: text) }
 }
+
+@Test func reportsAProblemWithOnlyTheVersion() throws {
+  let address = try #require(ProblemReport.address(version: "1.2.3"))
+  let parts = try #require(URLComponents(url: address, resolvingAgainstBaseURL: false))
+  #expect(address.host() == "github.com")
+  let body = try #require(parts.queryItems?.first { $0.name == "body" }?.value)
+  #expect(body.contains("Version: 1.2.3"))
+}

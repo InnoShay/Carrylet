@@ -157,3 +157,30 @@ describe('plain cases', () => {
     expect(performance.now() - started).toBeLessThan(3000);
   });
 });
+
+describe('a log in no known shape', () => {
+  const plain = Array.from({ length: 80 }, (_, i) => `worker picked item ${i}`).join(
+    '\n',
+  );
+
+  it('says that only repeats and error words were used', () => {
+    expect(trim(plain).warnings).toContain(
+      'Unknown format. Only repeats and error words were used.',
+    );
+  });
+
+  it('says nothing of the kind when lines carry times, levels or stacks', () => {
+    for (const line of [
+      '2026-03-01T10:00:00Z started',
+      '12:30:01 started',
+      'INFO started',
+      'npm warn deprecated thing',
+      'E/AndroidRuntime: stopped',
+      '    at run (/app/a.js:1:1)',
+    ]) {
+      expect(trim(`${line}\n${plain}`).warnings).not.toContain(
+        'Unknown format. Only repeats and error words were used.',
+      );
+    }
+  });
+});

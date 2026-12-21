@@ -1,6 +1,6 @@
 import type { Change, EngineError, Input, LogTrimOptions, Result } from '../contract.ts';
 import { tooLarge } from '../limits.ts';
-import { cleanLines, type Kind, kindOf, shapeOf } from './lines.ts';
+import { cleanLines, inKnownShape, type Kind, kindOf, shapeOf } from './lines.ts';
 
 const SHORT_LOG = 40;
 const MOST_ERRORS = 50;
@@ -100,6 +100,8 @@ export function logTrim(input: Input): Result | EngineError {
       if (i < 20 || i >= lines.length - 20) keep[i] = 1;
     warnings.push('No clear error. Kept the start and end.');
   }
+  if (!lines.some(inKnownShape))
+    warnings.push('Unknown format. Only repeats and error words were used.');
 
   // Start of each line in the input, to say where a fold sits.
   const starts = [0];

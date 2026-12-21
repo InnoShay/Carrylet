@@ -6,7 +6,11 @@ Carrylet is a web app, a browser extension and a Mac app. The web app is live at
 <https://carrylet.luckyjournals.workers.dev>. The extension and the Mac app are not
 released yet.
 
-![The Carrylet web app](apps/web/public/preview/app.png)
+![The home page](docs/home.jpg)
+
+| Safe Paste | Clean Copy |
+|---|---|
+| ![Safe Paste hiding a key, a password and an email](docs/safe-paste.jpg) | ![Clean Copy making an answer ready for WhatsApp](docs/clean-copy.jpg) |
 
 ## The tools
 
@@ -21,6 +25,12 @@ released yet.
 | Chat Card | Turns an answer into a picture you can share |
 | Screenshot Shelf | Collects screenshots and sends them as one |
 | File Tools | Converts, shrinks, joins and locks files without uploading them |
+
+## Use it
+
+Open the [website](https://carrylet.luckyjournals.workers.dev) and paste. There
+is nothing to sign up for. To install it, use your browser's "Install" or "Add to
+Dock" menu.
 
 ## Try it from the source
 
