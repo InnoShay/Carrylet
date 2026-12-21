@@ -8,6 +8,8 @@
 #   BUILD_NUMBER              must rise with every release
 #   SPARKLE_PUBLIC_ED_KEY     put into the app; without it the app cannot update
 #   NOTARY_PROFILE            developer-id only, from `notarytool store-credentials`
+#   PYTHON_PACKS              folder holding both carrylet-python-*.zip files; without
+#                             it the app does not offer the Python add-on
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,12 +34,22 @@ fi
 rm -rf "$OUT" "$DERIVED"
 mkdir -p "$OUT"
 
+# The app is built knowing what each add-on pack must hash to.
+python_arm=""
+python_intel=""
+if [[ -n "${PYTHON_PACKS:-}" ]]; then
+  cp "$PYTHON_PACKS/carrylet-python-arm64.zip" "$PYTHON_PACKS/carrylet-python-x86_64.zip" "$OUT/"
+  python_arm="$(shasum -a 256 "$OUT/carrylet-python-arm64.zip" | cut -d' ' -f1)"
+  python_intel="$(shasum -a 256 "$OUT/carrylet-python-x86_64.zip" | cut -d' ' -f1)"
+fi
+
 pnpm --filter @carrylet/web run build
 pnpm mac:gen
 xcodebuild -project apps/mac/Carrylet.xcodeproj -scheme Carrylet -configuration Release \
   -derivedDataPath "$DERIVED" ONLY_ACTIVE_ARCH=NO \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-  SPARKLE_PUBLIC_ED_KEY="$PUBLIC_KEY" build -quiet
+  SPARKLE_PUBLIC_ED_KEY="$PUBLIC_KEY" \
+  CARRYLET_PYTHON_ARM="$python_arm" CARRYLET_PYTHON_INTEL="$python_intel" build -quiet
 app="$DERIVED/Build/Products/Release/Carrylet.app"
 
 # Nested code first and the app last, never with --deep.
@@ -51,11 +63,7 @@ sign "$sparkle"
 sign ${entitlements[@]+"${entitlements[@]}"} "$app"
 codesign --verify --deep --strict "$app"
 
-staging="$(mktemp -d)"
-trap 'rm -rf "$staging"' EXIT
-cp -R "$app" "$staging/"
-ln -s /Applications "$staging/Applications"
-hdiutil create -quiet -volname Carrylet -srcfolder "$staging" -format UDZO "$OUT/Carrylet.dmg"
+scripts/dmg/make.sh "$app" "$OUT/Carrylet.dmg"
 
 if [[ "$MODE" == developer-id ]]; then
   sign "$OUT/Carrylet.dmg"

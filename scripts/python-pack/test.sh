@@ -31,4 +31,12 @@ joined = Composer(Document("a.docx")); joined.append(Document("b.docx")); joined
 words = " ".join(p.text for p in Document("j.docx").paragraphs)
 assert "alpha" in words and "bravo" in words, words
 '
+# Every package and its licence, so the list can be read in the build log.
+offline -c '
+from importlib.metadata import distributions
+for d in sorted(distributions(), key=lambda d: d.metadata["Name"].lower()):
+    m = d.metadata
+    said = m.get("License-Expression") or "; ".join(c.split(" :: ")[-1] for c in m.get_all("Classifier", []) if c.startswith("License")) or (m.get("License") or "not stated").splitlines()[0]
+    print("licence:", m["Name"], d.version, "|", said[:80])
+'
 echo "The pack works."
