@@ -32,7 +32,7 @@ final class FilesModel {
   /// Told whether each job worked, for the anonymous totals.
   var onFinished: (Bool) -> Void = { _ in }
   /// Asks before anything is fetched from the internet.
-  var confirmDownload: @MainActor () -> Bool = { FilesModel.ask() }
+  var confirmDownload: @MainActor (Addon) -> Bool = { FilesModel.ask($0) }
 
   init(
     content: WebContent,
@@ -51,7 +51,8 @@ final class FilesModel {
 
   func offers(_ job: FileJob) -> [FileAction] {
     FileAction.offers(
-      job, for: files, switchedOff: settings.switchedOff, office: Documents.office != nil)
+      job, for: files, switchedOff: settings.switchedOff, office: Documents.office != nil,
+      python: Addon.bundledPython != nil)
   }
 
   var jobs: [FileJob] { settings.jobOrder.filter { !offers($0).isEmpty } }
@@ -124,22 +125,28 @@ final class FilesModel {
   func run(
     _ action: FileAction, files: [PickedFile], password: String = "", picks: [String: String] = [:]
   ) -> UUID? {
-    var pandoc: URL?
-    if action.engine == .pandoc {
-      guard let addon = Addon.pandoc else { return nil }
-      pandoc = addon.installed(in: addons)
-      if pandoc == nil, !confirmDownload() { return nil }
+    let addon =
+      action.engine == .pandoc ? Addon.pandoc : action.engine == .python ? Addon.bundledPython : nil
+    if action.engine == .pandoc || action.engine == .python {
+      guard let addon else { return nil }
+      if addon.installed(in: addons) == nil, !confirmDownload(addon) { return nil }
     }
+    let installed = addon?.installed(in: addons)
+    let pandoc = action.engine == .pandoc ? installed : nil
     let request = JobRequest(
       action: action, files: files, level: level, password: password,
-      folder: settings.saveFolder.map { URL(filePath: $0, directoryHint: .isDirectory) }, pandoc: pandoc)
+      folder: settings.saveFolder.map { URL(filePath: $0, directoryHint: .isDirectory) }, pandoc: pandoc,
+      python: action.engine == .python ? installed : nil)
     let keep = saveInKeychain && action.job == .lock
     let title = files.count == 1 ? "\(action.title): \(files[0].name)" : "\(action.title): \(files.count) files"
     var id: UUID?
     id = queue.add(title) { [weak self, content, addons] progress in
       var request = request
       if action.engine == .pandoc, request.pandoc == nil {
-        request.pandoc = try await Self.fetch(Addon.pandoc, into: addons)
+        request.pandoc = try await Self.fetch(addon, into: addons)
+      }
+      if action.engine == .python, request.python == nil {
+        request.python = try await Self.fetch(addon, into: addons)
       }
       var worked = false
       defer { if !Task.isCancelled { self?.onFinished(worked) } }
@@ -236,10 +243,12 @@ final class FilesModel {
     return try await addon.install(download, in: folder)
   }
 
-  private static func ask() -> Bool {
+  private static func ask(_ addon: Addon) -> Bool {
     let alert = NSAlert()
     alert.messageText = "This needs the document add-on. Download it now?"
-    alert.informativeText = "Pandoc, about 45 MB, from its official release on GitHub."
+    alert.informativeText = addon.id == "pandoc"
+      ? "Pandoc, about 45 MB, from its official release on GitHub."
+      : "Python with MarkItDown and docxcompose, from the Carrylet release on GitHub. It is a large download."
     alert.addButton(withTitle: "Download")
     alert.addButton(withTitle: "Not now")
     NSApp.activate()

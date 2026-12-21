@@ -202,3 +202,34 @@ private func temporaryFolder() throws -> URL {
   #expect(!below.hasNotch)
   #expect(PanelLayout.frame(.open, on: below).maxY == 945)
 }
+
+@Test func thePythonPackIsOfferedOnlyWhenARealHashIsBuiltIn() {
+  #expect(Addon.python(appVersion: "1.2.0", sha256: "") == nil)
+  #expect(Addon.python(appVersion: "1.2.0", sha256: "abc") == nil)
+  let addon = Addon.python(appVersion: "1.2.0", sha256: String(repeating: "a", count: 64))
+  #expect(addon?.address.absoluteString.contains("/download/v1.2.0/carrylet-python-") == true)
+  #expect(addon?.program == "python3")
+}
+
+@Test func pythonConversionsStayHiddenWithoutThePack() {
+  let files = ["a.pptx"].map { PickedFile(URL(filePath: "/nowhere/\($0)")) }
+  let words = ["a.docx", "b.docx"].map { PickedFile(URL(filePath: "/nowhere/\($0)")) }
+  #expect(!FileAction.offers(.convert, for: files).contains { $0.engine == .python })
+  #expect(FileAction.offers(.convert, for: files, python: true).map(\.id).contains("markitdown-md"))
+  #expect(FileAction.offers(.merge, for: words, python: true).map(\.id).contains("merge-docx"))
+}
+
+@Test func pythonJobsRunThePackWithNoNetworkAndKeepTheResult() async throws {
+  let folder = try temporaryFolder()
+  let stand = folder.appendingPathComponent("python3")
+  // A stand-in that writes the last argument's file, as the real module does with -o.
+  try Data("#!/bin/sh\nwhile [ $# -gt 1 ]; do [ \"$1\" = -o ] && echo made > \"$2\"; shift; done\n".utf8)
+    .write(to: stand)
+  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stand.path)
+  let slides = folder.appendingPathComponent("talk.pptx")
+  try Data("x".utf8).write(to: slides)
+  let action = try #require(FileAction.all.first { $0.id == "markitdown-md" })
+  let output = try await NativeRunner().run(
+    JobRequest(action: action, files: [PickedFile(slides)], python: stand)) { _ in }
+  #expect(output.files.map(\.lastPathComponent) == ["talk.md"])
+}

@@ -247,7 +247,7 @@ final class PanelController {
       showChoices(
         Array(
           FileAction.offers(job, for: picked, switchedOff: switchedOff)
-            .filter { $0.engine != .pandoc }.prefix(5)))
+            .filter { $0.engine != .pandoc && $0.engine != .python }.prefix(5)))
     }
   }
 

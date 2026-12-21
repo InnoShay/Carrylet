@@ -44,6 +44,35 @@ public struct Addon: Equatable, Sendable {
     }
   }
 
+  /// MarkItDown and docxcompose with their own Python, built by the release that built the app.
+  /// Nothing is offered unless that build wrote the pack's hash into the app.
+  public static func python(appVersion: String, sha256: String) -> Addon? {
+    guard sha256.count == 64, sha256.allSatisfy(\.isHexDigit) else { return nil }
+    #if arch(arm64)
+      let name = "arm64"
+    #else
+      let name = "x86_64"
+    #endif
+    let address =
+      "https://github.com/InnoShay/Carrylet/releases/download/v\(appVersion)/carrylet-python-\(name).zip"
+    return URL(string: address).map {
+      Addon(id: "python", version: appVersion, address: $0, sha256: sha256.lowercased(), program: "python3")
+    }
+  }
+
+  /// The pack this copy of the app was built with, if any.
+  public static var bundledPython: Addon? {
+    #if arch(arm64)
+      let key = "CarryletPythonArm"
+    #else
+      let key = "CarryletPythonIntel"
+    #endif
+    let info = Bundle.main.infoDictionary
+    return python(
+      appVersion: info?["CFBundleShortVersionString"] as? String ?? "",
+      sha256: info?[key] as? String ?? "")
+  }
+
   public static func hash(of file: URL) throws -> String {
     let handle = try FileHandle(forReadingFrom: file)
     defer { try? handle.close() }

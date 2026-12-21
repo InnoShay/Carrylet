@@ -1,0 +1,34 @@
+#!/bin/bash
+# Unpacks a built pack somewhere else and does the two things the app asks of it,
+# with the network shut off.
+#
+#   scripts/python-pack/test.sh PACK.zip
+set -euo pipefail
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+/usr/bin/ditto -x -k "${1:?the zip}" "$work/addon"
+python="$work/addon/python/bin/python3"
+offline() { /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' "$python" -I "$@"; }
+
+cd "$work"
+offline -c '
+from docx import Document
+from openpyxl import Workbook
+from pptx import Presentation
+for name, word in (("a.docx", "alpha"), ("b.docx", "bravo")):
+    d = Document(); d.add_paragraph(word); d.save(name)
+book = Workbook(); book.active.append(["city", "count"]); book.active.append(["Pune", 3]); book.save("s.xlsx")
+deck = Presentation(); slide = deck.slides.add_slide(deck.slide_layouts[0]); slide.shapes.title.text = "Quarterly plan"; deck.save("t.pptx")
+'
+offline -m markitdown s.xlsx -o s.md
+grep -q Pune s.md
+offline -m markitdown t.pptx -o t.md
+grep -q "Quarterly plan" t.md
+offline -c '
+from docx import Document
+from docxcompose.composer import Composer
+joined = Composer(Document("a.docx")); joined.append(Document("b.docx")); joined.save("j.docx")
+words = " ".join(p.text for p in Document("j.docx").paragraphs)
+assert "alpha" in words and "bravo" in words, words
+'
+echo "The pack works."

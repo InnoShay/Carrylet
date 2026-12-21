@@ -1,0 +1,28 @@
+name: Add-ons
+
+# Builds the Mac app's Python add-on and tries it. It publishes nothing.
+on:
+  push:
+    paths: ['scripts/python-pack/**', '.github/workflows/addons.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-26
+          - arch: x86_64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/python-pack/build.sh ${{ matrix.arch }} pack.zip
+      - run: scripts/python-pack/test.sh pack.zip

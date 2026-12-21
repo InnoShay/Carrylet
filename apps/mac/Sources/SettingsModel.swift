@@ -11,7 +11,7 @@ final class SettingsModel {
   private(set) var startsAtLogin = SMAppService.mainApp.status == .enabled
   var message = ""
   private let store: SettingsStore
-  private let addons: URL
+  let addons: URL
   var onChange: (AppSettings) -> Void = { _ in }
 
   init(store: SettingsStore) {

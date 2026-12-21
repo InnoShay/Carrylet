@@ -22,7 +22,7 @@ public struct FileAction: Identifiable, Hashable, Sendable {
 
   /// Who does the work: macOS, the shared web code, or an extra program.
   public enum Engine: String, Sendable {
-    case native, web, pandoc, office
+    case native, web, pandoc, office, python
   }
 
   public let id: String
@@ -79,10 +79,11 @@ public struct FileAction: Identifiable, Hashable, Sendable {
   }
 
   public static func offers(
-    _ job: FileJob, for files: [PickedFile], switchedOff: Set<String> = [], office: Bool = false
+    _ job: FileJob, for files: [PickedFile], switchedOff: Set<String> = [], office: Bool = false,
+    python: Bool = false
   ) -> [FileAction] {
     all.filter {
-      $0.job == job && !switchedOff.contains($0.id) && (office || $0.engine != .office)
+      $0.job == job && !switchedOff.contains($0.id) && (office || $0.engine != .office) && (python || $0.engine != .python)
         && $0.takes(files)
     }
   }

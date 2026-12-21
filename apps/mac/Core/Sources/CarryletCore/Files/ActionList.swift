@@ -51,6 +51,8 @@ extension FileAction {
     .init("pandoc-html", .convert, "HTML", .good, [.epub], engine: .pandoc),
     .init("office-pdf", .convert, "PDF keeping the layout", .good, [.docx, .pptx, .xlsx], engine: .office),
 
+    .init("markitdown-md", .convert, "Markdown", .approximate, [.pptx, .xlsx], engine: .python, note: wordsOnly),
+
     .init("csv-json", .convert, "JSON", .exact, [.csv], engine: .web),
     .init("csv-yaml", .convert, "YAML", .exact, [.csv], engine: .web),
     .init("csv-markdown", .convert, "Markdown table", .exact, [.csv], engine: .web),
@@ -89,6 +91,7 @@ extension FileAction {
     .init("merge-text", .merge, "One text file", .exact, [.text], engine: .web, together: 2),
     .init("merge-csv", .merge, "One CSV", .exact, [.csv], engine: .web, together: 2, note: "Columns are matched by name."),
     .init("merge-json", .merge, "One JSON file", .exact, [.json], engine: .web, together: 2),
+    .init("merge-docx", .merge, "One Word file", .approximate, [.docx], engine: .python, together: 2, note: "The first file's headers and footers are used."),
     .init("merge-mixed", .merge, "One PDF", .good, pictures.union([.pdf, .text, .markdown]), engine: .web, together: 2, note: "Text pages become pictures."),
   ]
 

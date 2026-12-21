@@ -16,6 +16,27 @@ public enum Documents {
       in: file.deletingLastPathComponent())
   }
 
+  private static let joinWord = """
+    import sys
+    from docx import Document
+    from docxcompose.composer import Composer
+    joined = Composer(Document(sys.argv[1]))
+    for name in sys.argv[3:]:
+        joined.append(Document(name))
+    joined.save(sys.argv[2])
+    """
+
+  /// Slides and sheets to Markdown, with the pack's own Python and no network.
+  public static func markdown(_ python: URL, _ file: URL, to destination: URL) async throws {
+    try await Command.offline(python.path, ["-I", "-m", "markitdown", file.path, "-o", destination.path])
+  }
+
+  public static func joinWord(_ python: URL, _ files: [URL], to destination: URL) async throws {
+    guard let first = files.first else { return }
+    try await Command.offline(
+      python.path, ["-I", "-c", joinWord, first.path, destination.path] + files.dropFirst().map(\.path))
+  }
+
   /// LibreOffice if the person has it.
   public static var office: URL? {
     let program = URL(filePath: "/Applications/LibreOffice.app/Contents/MacOS/soffice")
