@@ -26,6 +26,33 @@ export const HOW_TOS: readonly HowTo[] = [
     note: 'It also works with answers from other assistants. Carrylet is not connected to any of them.',
   },
   {
+    path: '/merge-pdf-without-uploading',
+    title: 'Merge PDF files without uploading them · Carrylet',
+    description: 'Join PDFs in your own browser. The files are not sent anywhere.',
+    heading: 'Merge PDF files without uploading them',
+    tool: 'file-tools',
+    steps: [
+      'Drop two or more PDF files into the box, or choose them.',
+      'Choose Merge and put the files in the order you want.',
+      'Press the button, then download the joined PDF.',
+    ],
+    note: 'The work is done on your device, so very large files depend on its memory.',
+  },
+  {
+    path: '/lock-a-pdf-with-password',
+    title: 'Lock a PDF with a password · Carrylet',
+    description: 'Put an AES-256 password on a PDF in your own browser.',
+    heading: 'Lock a PDF with a password without uploading it',
+    tool: 'file-tools',
+    steps: [
+      'Drop the PDF into the box, or choose it.',
+      'Choose Lock and pick PDF password (AES-256). A locked zip is offered first.',
+      'Type a password of at least 8 characters twice.',
+      'Press the button, then download the locked copy.',
+    ],
+    note: 'If you forget the password, nobody can open the file. Your original is not changed.',
+  },
+  {
     path: '/fix-broken-json',
     title: 'Fix broken JSON · Carrylet',
     description: 'Repair missing quotes and trailing commas, and see each change.',
