@@ -27,14 +27,18 @@ const FRAME =
 const LIBRARY =
   /node_modules|node:internal|\bnode:\w|site-packages|dist-packages|[/\\]lib[/\\]python|<frozen |^\s*at (?:java|javax|jdk|sun|kotlin|scala|android|androidx|dalvik|org\.(?:springframework|apache|hibernate|junit)|com\.(?:sun|google|android))[./]|[/\\](?:usr[/\\]lib|System[/\\]Library)[/\\]|\b(?:CoreFoundation|UIKitCore|libdispatch|libsystem)/;
 
-// A time, a level or a package tool's own prefix at the start of a line.
-const STAMPED =
-  /\d{1,2}:\d{2}:\d{2}|\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b|^\s*(?:npm|yarn|pnpm) |^[VDIWEF]\//;
+// What the common tools put on a line: times, levels, build and install words, places in scripts.
+const KNOWN = [
+  /\d{1,2}:\d{2}:\d{2}|\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b|^[VDIWEF]\//,
+  /^\s*(?:npm|yarn|pnpm) |^#\d{1,4} |^Step \d{1,4}\/\d{1,4} |^> Task |\bBUILD (?:SUCCESSFUL|SUCCEEDED|FAILED)\b/,
+  /^(?:Collecting|Downloading|Requirement already satisfied|Successfully installed) |: (?:error|warning|note): /,
+  /\.(?:m?js|cjs|tsx?|jsx):\d{1,7}\b|^Traceback \(most recent/,
+];
 
 /** Whether the line looks like it came from a known kind of log. */
 export function inKnownShape(line: string): boolean {
   const head = line.slice(0, 200);
-  return STAMPED.test(head) || FRAME.test(head);
+  return FRAME.test(head) || KNOWN.some((shape) => shape.test(head));
 }
 
 export interface Kind {

@@ -233,3 +233,16 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('Log Trim says it does not know a format, without counting that as an error', async ({
+  page,
+}) => {
+  await page.goto('/log-trim');
+  await page
+    .getByRole('textbox', { name: 'Your text' })
+    .fill(Array.from({ length: 80 }, (_, i) => `worker picked item ${i}`).join('\n'));
+  await expect(
+    page.getByText('Unknown format. Only repeats and error words were used.'),
+  ).toBeVisible();
+  await expect(page.getByText(/distinct error/)).toHaveCount(0);
+});

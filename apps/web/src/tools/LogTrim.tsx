@@ -45,8 +45,7 @@ export function LogTrim({ active, carried, onNotice, onSend }: ToolProps) {
 
   // The engine lists errors first and then anything it has to say.
   const sayings =
-    out?.warnings.filter((w) => w.startsWith('No clear') || w.startsWith('This log')) ??
-    [];
+    out?.warnings.filter((w) => /^(?:No clear|This log|Unknown format)/.test(w)) ?? [];
   const errors = out?.warnings.filter((w) => !sayings.includes(w)) ?? [];
 
   return (

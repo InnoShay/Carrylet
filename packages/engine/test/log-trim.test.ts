@@ -177,6 +177,16 @@ describe('a log in no known shape', () => {
       'npm warn deprecated thing',
       'E/AndroidRuntime: stopped',
       '    at run (/app/a.js:1:1)',
+      "/src/App.swift:4:9: error: cannot find 'x' in scope",
+      '** BUILD SUCCEEDED **',
+      '#7 1.345 fetching',
+      'Step 1/5 : FROM node:24',
+      '> Task :app:compileDebugKotlin',
+      'BUILD SUCCESSFUL in 4s',
+      'Collecting requests',
+      'Successfully installed requests-2.0',
+      'app.js:12 Failed to load resource: 404',
+      'load@http://localhost/app.js:1:5',
     ]) {
       expect(trim(`${line}\n${plain}`).warnings).not.toContain(
         'Unknown format. Only repeats and error words were used.',

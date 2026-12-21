@@ -8,8 +8,10 @@ set -euo pipefail
 tag="${1:-}"
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Give a version tag, for example v1.0.0" >&2; exit 1; }
 
-run="$(gh run list --workflow release.yml --branch "$tag" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-[[ -n "$run" ]] || { echo "No successful release build for $tag yet." >&2; exit 1; }
+# The build must be of the commit the tag points to now, not of an earlier tag of that name.
+commit="$(gh api "repos/{owner}/{repo}/commits/$tag" --jq .sha)"
+run="$(gh run list --workflow release.yml --commit "$commit" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+[[ -n "$run" ]] || { echo "No successful release build of $tag as it is now." >&2; exit 1; }
 
 folder="$(mktemp -d)"
 trap 'rm -rf "$folder"' EXIT

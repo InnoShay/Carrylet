@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 const SCRIPT = fileURLToPath(new URL('publish-release.sh', import.meta.url));
 
 /** Runs a copy of the script with a stand-in for GitHub's tool, so nothing is sent. */
-function publish(tag: string, files: Record<string, string>) {
+function publish(tag: string, files: Record<string, string>, built = 'now') {
   const root = mkdtempSync(join(tmpdir(), 'publish-'));
   for (const folder of ['bin', 'scripts', 'apps/web/src', 'built'])
     mkdirSync(join(root, folder), { recursive: true });
@@ -27,7 +27,8 @@ function publish(tag: string, files: Record<string, string>) {
     `#!/bin/bash
 echo "$*" >> "${root}/calls"
 case "$1 $2" in
-  "run list") echo 7 ;;
+  api\\ *) echo now ;;
+  "run list") [[ "$*" == *"--commit ${built}"* ]] && echo 7 ;;
   "run download") cp "${root}"/built/* "\${@: -1}" ;;
 esac
 `,
@@ -63,6 +64,8 @@ describe('publish-release', () => {
     const out = publish('v1.2.3', good);
     expect(out.said).toContain('Draft made');
     expect(out.calls).toMatch(/release create v1\.2\.3 --draft --verify-tag/);
+    for (const name of Object.keys(BUILT).filter((n) => n !== 'release.json'))
+      expect(out.calls).toContain(`/${name}`);
   });
 
   it('makes nothing when a file is missing or the checksum is wrong', () => {
@@ -72,6 +75,12 @@ describe('publish-release', () => {
       expect(out.code).not.toBe(0);
       expect(out.calls).not.toContain('release create');
     }
+  });
+
+  it('makes nothing from a build of what the tag used to point to', () => {
+    const out = publish('v1.2.3', good, 'before');
+    expect(out.code).not.toBe(0);
+    expect(out.calls).not.toContain('release create');
   });
 
   it('refuses something that is not a version tag', () => {

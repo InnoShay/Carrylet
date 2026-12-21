@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { copy } from '../clipboard.ts';
 import { type Release, release } from '../release.ts';
 
 const REPOSITORY = 'https://github.com/InnoShay/Carrylet';
@@ -14,11 +13,15 @@ function CopyLink() {
         type="button"
         className="btn btn-glass"
         onClick={async () => {
-          setSaid(
-            (await copy(window.location.href))
-              ? 'Copied. Open it on your Mac.'
-              : `Type this on your Mac: ${window.location.host}${window.location.pathname}`,
-          );
+          // Written directly: taking the address is not a use of any tool, so it is not counted.
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            setSaid('Copied. Open it on your Mac.');
+          } catch {
+            setSaid(
+              `Type this on your Mac: ${window.location.host}${window.location.pathname}`,
+            );
+          }
         }}
       >
         Copy the link to open on your Mac
