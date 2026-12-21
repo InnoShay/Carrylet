@@ -254,3 +254,26 @@ private func temporaryFolder() throws -> URL {
   #expect(PasteKey.code(layout: "com.apple.keylayout.US") == 9)
   #expect(PasteKey.code(layout: "com.apple.keylayout.Dvorak") == 47)
 }
+
+@Test @MainActor func theQueueSaysWhatIsStillBeingDone() async throws {
+  let queue = JobQueue()
+  var seen: [Int] = []
+  queue.onChange = { seen.append(queue.active.count) }
+  let id = queue.add("a") { _ in
+    try await Task.sleep(for: .seconds(30))
+    return JobOutput()
+  }
+  #expect(queue.active.map(\.id) == [id])
+  queue.cancel(id)
+  while queue.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+  #expect(seen.first == 1)
+  #expect(seen.last == 0)
+}
+
+@Test func thePanelWidensAndGrowsWhileWorking() {
+  let screen = ScreenShape(frame: CGRect(x: 0, y: 0, width: 1440, height: 900))
+  #expect(PanelLayout.size(.closed, on: screen, working: true) == PanelLayout.collecting)
+  #expect(
+    PanelLayout.size(.open, on: screen, working: true).height
+      == PanelLayout.open.height + PanelLayout.workingHeight)
+}

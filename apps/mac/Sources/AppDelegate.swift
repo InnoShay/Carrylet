@@ -54,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     panel.onOpened = { setup.sawPanel = true }
     panel.onDropped = { setup.sawDrop = true }
     files.onFinished = { worked in counter.count("files", worked ? .run : .error) }
+    files.queue.onChange = { panel.show(working: files.queue.active) }
+    panel.model.onCancelJob = { files.queue.cancel($0) }
     setup.onFinish = { [weak self] in self?.setupWindow?.close() }
     menuBar.onSetup = { [weak self] in
       setup.restart()

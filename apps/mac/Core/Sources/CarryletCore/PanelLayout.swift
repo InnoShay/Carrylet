@@ -36,6 +36,8 @@ public enum PanelLayout {
   public static let drag = CGSize(width: 600, height: 172)
   /// Room for a row of choices under the tiles.
   public static let choicesHeight: CGFloat = 40
+  /// Room for the job under way in the open panel.
+  public static let workingHeight: CGFloat = 36
   /// Shallow where there is no notch, so the menu bar under it stays usable.
   public static let pill = CGSize(width: 120, height: 6)
 
@@ -44,18 +46,19 @@ public enum PanelLayout {
 
   public static func size(
     _ state: PanelState, on screen: ScreenShape, collecting isCollecting: Bool = false,
-    choosing: Bool = false
+    choosing: Bool = false, working: Bool = false
   ) -> CGSize {
     let notch = CGSize(
       width: screen.frame.width - screen.leftOfNotch - screen.rightOfNotch, height: screen.safeTop)
     switch state {
     case .closed:
-      if isCollecting {
+      if isCollecting || working {
         return CGSize(width: collecting.width, height: max(collecting.height, screen.safeTop))
       }
       return screen.hasNotch ? notch : pill
     case .open:
-      return CGSize(width: open.width, height: open.height + screen.safeTop)
+      let extra = working ? workingHeight : 0
+      return CGSize(width: open.width, height: open.height + screen.safeTop + extra)
     case .drag:
       let extra = choosing ? choicesHeight : 0
       return CGSize(width: drag.width, height: drag.height + screen.safeTop + extra)
@@ -64,9 +67,11 @@ public enum PanelLayout {
 
   /// Centred, hanging from the top edge. Screen coordinates start at the bottom.
   public static func frame(
-    _ state: PanelState, on screen: ScreenShape, collecting: Bool = false, choosing: Bool = false
+    _ state: PanelState, on screen: ScreenShape, collecting: Bool = false, choosing: Bool = false,
+    working: Bool = false
   ) -> CGRect {
-    let size = size(state, on: screen, collecting: collecting, choosing: choosing)
+    let size = size(
+      state, on: screen, collecting: collecting, choosing: choosing, working: working)
     return CGRect(
       x: (screen.frame.midX - size.width / 2).rounded(), y: screen.frame.maxY - size.height,
       width: size.width, height: size.height)

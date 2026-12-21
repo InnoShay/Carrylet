@@ -175,6 +175,12 @@ final class PanelController {
     position()
   }
 
+  func show(working: [JobQueue.Job]) {
+    let resized = working.isEmpty != model.working.isEmpty
+    model.working = working
+    if resized { position() }
+  }
+
   func toggle() {
     send(.shortcut)
     if model.state != .closed { window.makeKey() }
@@ -358,7 +364,8 @@ final class PanelController {
     model.hasNotch = shape.hasNotch
     window.setFrame(
       PanelLayout.frame(
-        model.state, on: shape, collecting: model.collected != nil, choosing: !model.choices.isEmpty),
+        model.state, on: shape, collecting: model.collected != nil, choosing: !model.choices.isEmpty,
+        working: !model.working.isEmpty),
       display: true)
   }
 }

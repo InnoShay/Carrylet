@@ -21,6 +21,8 @@ struct PanelView: View {
   @ViewBuilder private var closed: some View {
     if let count = model.collected {
       collecting(count)
+    } else if let job = model.working.first {
+      busy(job)
     } else if model.hasNotch {
       // Nothing is drawn over the camera housing; this only catches the pointer.
       Color.black.opacity(0.001)
@@ -58,6 +60,32 @@ struct PanelView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(NotchShape(bottom: 16, shoulder: 8).fill(Color.black))
     .accessibilityLabel("Collecting screenshots, \(count) so far")
+  }
+
+  @ViewBuilder private func ring(_ job: JobQueue.Job) -> some View {
+    Group {
+      if case .running(let done) = job.state, done > 0 {
+        ProgressView(value: done)
+      } else {
+        ProgressView()
+      }
+    }
+    .progressViewStyle(.circular)
+    .controlSize(.small)
+  }
+
+  /// A ring on the left of the notch and how many are left on the right.
+  private func busy(_ job: JobQueue.Job) -> some View {
+    HStack {
+      ring(job)
+      Spacer()
+      Text("\(model.working.count)").font(.caption.bold()).monospacedDigit().foregroundStyle(.white)
+    }
+    .padding(.horizontal, 18)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(NotchShape(bottom: 16, shoulder: 8).fill(Color.black))
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("Working on \(job.title), \(model.working.count) to do")
   }
 
   private var shots: some View {
@@ -106,6 +134,17 @@ struct PanelView: View {
       .buttonStyle(.bordered)
       tiles
       shots
+      if let job = model.working.first {
+        HStack(spacing: 10) {
+          ring(job)
+          Text(job.title).font(.caption).lineLimit(1).truncationMode(.middle)
+          if model.working.count > 1 {
+            Text("and \(model.working.count - 1) more").font(.caption).foregroundStyle(.secondary)
+          }
+          Spacer()
+          Button("Cancel") { model.onCancelJob(job.id) }.buttonStyle(.bordered)
+        }
+      }
       if !model.message.isEmpty {
         Text(model.message).font(.caption).foregroundStyle(.secondary)
       }

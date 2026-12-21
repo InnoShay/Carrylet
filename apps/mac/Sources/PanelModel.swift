@@ -1,5 +1,6 @@
 import CarryletCore
 import CoreGraphics
+import Foundation
 import Observation
 
 /// What the panel is showing.
@@ -23,6 +24,8 @@ final class PanelModel {
   var recent: [Shot] = []
   /// Shots in the set being collected, or nil when not collecting.
   var collected: Int?
+  /// File jobs not finished yet, the one under way first.
+  var working: [JobQueue.Job] = []
 
   var tiles: [PanelTile] { state == .drag ? dragTiles : Tool.allCases.map(PanelTile.tool) }
 
@@ -33,4 +36,5 @@ final class PanelModel {
   var onSettings: () -> Void = {}
   var onCollect: () -> Void = {}
   var onShelf: () -> Void = {}
+  var onCancelJob: (UUID) -> Void = { _ in }
 }
