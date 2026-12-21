@@ -52,8 +52,8 @@ public enum PanelTile: Hashable, Sendable {
     // The text tools take one file at a time.
     let tools = files.count == 1 ? DroppedFile.tools(for: first.url).map(PanelTile.tool) : []
     if first.kind == .json || first.url.pathExtension.lowercased() == "log" {
-      return Array(tools.prefix(1)) + jobs
+      return Array(tools.prefix(1)) + jobs + [.shelf]
     }
-    return jobs + tools.prefix(2)
+    return jobs + tools.prefix(2) + [.shelf]
   }
 }

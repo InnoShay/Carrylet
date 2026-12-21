@@ -65,6 +65,8 @@ final class PanelController {
   private var picked: [PickedFile] = []
   private var jobOrder = FileJob.allCases
   private var switchedOff: Set<String> = []
+  private var place = PanelScreen.pointer
+  private var belowMenuBar = false
 
   var onOpenTool: (Tool, String?, NSScreen?) -> Void = { _, _, _ in }
   var onSettings: () -> Void = {}
@@ -161,6 +163,9 @@ final class PanelController {
     hover.hoverOpens = settings.hoverOpens
     jobOrder = settings.jobOrder
     switchedOff = settings.switchedOff
+    place = settings.panelScreen
+    belowMenuBar = settings.panelBelowMenuBar
+    position()
   }
 
   /// Keeps the panel's view of the shelf up to date.
@@ -333,16 +338,21 @@ final class PanelController {
     position()
   }
 
-  /// On the screen the pointer is on.
+  /// On the screen the person chose.
   private func position() {
     let pointer = NSEvent.mouseLocation
-    let screen =
-      NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.screens.first
+    let under =
+      place == .pointer ? NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } : nil
+    // The first screen is the one with the menu bar.
+    let screen = under ?? NSScreen.screens.first
     guard let screen else { return }
-    let shape = ScreenShape(
+    var shape = ScreenShape(
       frame: screen.frame, safeTop: screen.safeAreaInsets.top,
       leftOfNotch: screen.auxiliaryTopLeftArea?.width ?? 0,
       rightOfNotch: screen.auxiliaryTopRightArea?.width ?? 0)
+    if belowMenuBar {
+      shape = shape.below(menuBar: screen.frame.maxY - screen.visibleFrame.maxY)
+    }
     model.safeTop = shape.safeTop
     model.hasNotch = shape.hasNotch
     window.setFrame(

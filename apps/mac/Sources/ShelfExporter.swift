@@ -85,10 +85,12 @@ struct ShelfExporter {
   func numbered(_ set: ShotSet, stamps: Bool) throws -> [URL] {
     let folder = try folder()
     return try set.shots.enumerated().map { index, shot in
-      let extensionName = stamps ? "png" : shot.file.pathExtension.lowercased()
+      // A number can only be drawn on a picture; other files are copied as they are.
+      let mark = stamps && DroppedFile.isPicture(shot.file)
+      let extensionName = mark ? "png" : shot.file.pathExtension.lowercased()
       let file = folder.appendingPathComponent(
         ShelfRules.fileName(set.name, index, extensionName))
-      if stamps {
+      if mark {
         let image = try image(shot)
         try write(draw([image], on: page(for: image), stamps: true, firstNumber: index + 1), to: file)
       } else {
@@ -125,7 +127,9 @@ struct ShelfExporter {
   }
 
   func files(_ set: ShotSet, as format: ExportFormat, stamps: Bool) async throws -> [URL] {
-    switch format {
+    // A set holding other files is sent as the files themselves.
+    let joins = format == .tall || format == .grid || format == .pdf
+    return switch joins && !set.allPictures ? .files : format {
     case .files: try numbered(set, stamps: stamps)
     case .tall: try tall(set, stamps: stamps)
     case .grid: try grid(set, stamps: stamps)

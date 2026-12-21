@@ -234,6 +234,7 @@ export const tableStrings = {
   tab: 'Tab',
   pipe: 'Pipe',
   headings: 'First row is headings',
+  dates: 'Copy 2026-03-01 style dates as real dates',
   table: 'Table',
   tableNumber: (n: number) => `Table ${n}`,
   size: (rows: number, columns: number) => `${rows} rows, ${columns} columns`,

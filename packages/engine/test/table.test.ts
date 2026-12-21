@@ -167,3 +167,24 @@ describe('safety', () => {
     expect(performance.now() - started).toBeLessThan(3000);
   });
 });
+
+describe('dates', () => {
+  const rows = [
+    ['id', 'when', 'other'],
+    ['007', '2026-03-01', '03/04/2026'],
+    ['008', '2026-13-45', '2026-02-30'],
+  ];
+  const cellsAsText = (html: string) =>
+    [...html.matchAll(/<t[dh] style="mso-number-format[^>]*>([^<]*)</g)].map((m) => m[1]);
+
+  it('stay text unless asked', () => {
+    expect(cellsAsText(writeTable(rows, 'html', true))).toContain('2026-03-01');
+  });
+
+  it('lets only real, unambiguous dates become dates', () => {
+    const asText = cellsAsText(writeTable(rows, 'html', true, { dates: true }));
+    expect(asText).not.toContain('2026-03-01');
+    for (const kept of ['007', '03/04/2026', '2026-13-45', '2026-02-30'])
+      expect(asText).toContain(kept);
+  });
+});

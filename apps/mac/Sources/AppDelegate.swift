@@ -150,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private func apply(_ settings: AppSettings) {
     NSApp.setActivationPolicy(settings.showDockIcon ? .regular : .accessory)
     panel?.apply(settings)
+    tools?.pasteForMe = settings.pasteForMe
     shelf?.apply(settings)
     files?.apply(settings)
     counter?.apply(settings)

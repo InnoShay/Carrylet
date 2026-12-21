@@ -86,7 +86,7 @@ export function renderReport(packages: ShippedPackage[]): string {
   );
   // A library inside a library is not in the package list, so it is named here.
   const inside = packages.some(({ name }) => name === '@mediabunny/mp3-encoder')
-    ? '\n`@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),\nshipped as a separate file that loads only when an MP3 is made.\n'
+    ? '\n`@mediabunny/mp3-encoder` contains the LAME 3.100 MP3 encoder (LGPL, https://lame.sourceforge.io),\nshipped as a separate file that loads only when an MP3 is made. Licence text:\nhttps://www.gnu.org/licenses/old-licenses/lgpl-2.0.html. Source of LAME:\nhttps://sourceforge.net/projects/lame/files/lame/3.100/. How it is built, so it can be rebuilt\nand swapped: https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder\n'
     : '';
   const mac =
     '\n## Mac app\n\nSparkle 2.10.1 (MIT, https://github.com/sparkle-project/Sparkle) installs updates.\n';

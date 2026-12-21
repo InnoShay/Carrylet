@@ -9,6 +9,8 @@ final class WebHost: NSObject {
   private let content: WebContent
   private let clipboard: ClipboardService
   private var waiting: String?
+  /// Called after a screen has put something on the clipboard.
+  var onCopied: () -> Void = {}
   private var downloads: [ObjectIdentifier: (from: URL, to: URL)] = [:]
 
   init(content: WebContent, clipboard: ClipboardService) {
@@ -37,9 +39,13 @@ final class WebHost: NSObject {
       guard case .text(let text, let html) = clipboard.read() else { return nil }
       return html.map { ["text": text, "html": $0] } ?? ["text": text]
     case .writeClipboard(let text, let html):
-      return clipboard.write(text, html: html)
+      let written = clipboard.write(text, html: html)
+      if written { onCopied() }
+      return written
     case .writeImage(let png):
-      return clipboard.writeImage(png)
+      let written = clipboard.writeImage(png)
+      if written { onCopied() }
+      return written
     case .incoming:
       // Handed over once, then forgotten.
       defer { waiting = nil }

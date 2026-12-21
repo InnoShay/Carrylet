@@ -2,6 +2,15 @@ import type { CountedTool } from '@carrylet/engine/counting';
 import { useEffect, useRef, useState } from 'react';
 import { count } from '../counting.ts';
 import type { Job, Outcome } from './engine.worker.ts';
+import { createRunner, type Port } from './runner.ts';
+
+// The tool and the suggestions beside it share one copy of the engine.
+const engine = createRunner<Job>(
+  () =>
+    new Worker(new URL('./engine.worker.ts', import.meta.url), {
+      type: 'module',
+    }) as unknown as Port,
+);
 
 export interface JobState<T> {
   /** The latest finished result, kept on screen while the next one is worked out. */
@@ -41,8 +50,8 @@ export function useJob<K extends Job['kind']>(
   /** False for a demonstration, which is not a use of the tool. */
   counts = true,
 ): JobState<Outcome<K>> {
-  const worker = useRef<Worker | null>(null);
-  const busy = useRef(false);
+  /** Stops the job this caller has asked for, if it is still going. */
+  const halt = useRef<(() => void) | null>(null);
   // One run is counted for each new text, not one for each keystroke.
   const counted = useRef(false);
   const [settled, setSettled] = useState<{ job: Job; data: Outcome<K> }>();
@@ -51,55 +60,50 @@ export function useJob<K extends Job['kind']>(
   const [cancelled, setCancelled] = useState<Job>();
 
   const stop = useRef(() => {
-    worker.current?.terminate();
-    worker.current = null;
-    busy.current = false;
+    halt.current?.();
+    halt.current = null;
   });
 
-  useEffect(() => stop.current, []);
+  useEffect(() => () => stop.current(), []);
 
   useEffect(() => {
     setWaited(0);
-    // A reply still on its way belongs to older input.
-    if (worker.current) worker.current.onmessage = null;
     if (!job) {
       counted.current = false;
-      if (busy.current) stop.current();
+      stop.current();
       setSettled(undefined);
       return;
     }
     const timers = [
       setTimeout(() => {
-        // A job that is still running is out of date, so it is thrown away.
-        if (busy.current) stop.current();
-        worker.current ??= new Worker(new URL('./engine.worker.ts', import.meta.url), {
-          type: 'module',
-        });
-        busy.current = true;
-        worker.current.onmessage = (event: MessageEvent<Outcome<K>>) => {
-          busy.current = false;
-          for (const timer of timers) clearTimeout(timer);
-          setSettled({ job, data: event.data });
-          const tool = COUNTED[job.kind];
-          if (counts && tool && !counted.current) {
-            counted.current = true;
-            count('error' in Object(event.data) ? 'error' : 'run', tool);
-          }
-          setWaited(0);
-        };
-        worker.current.onerror = () => {
-          stop.current();
-          setSettled(undefined);
-          setFailed(job);
-          if (counts) count('error', COUNTED[job.kind]);
-        };
-        worker.current.postMessage(job);
+        halt.current = engine.run(
+          job,
+          (data) => {
+            halt.current = null;
+            for (const timer of timers) clearTimeout(timer);
+            setSettled({ job, data: data as Outcome<K> });
+            const tool = COUNTED[job.kind];
+            if (counts && tool && !counted.current) {
+              counted.current = true;
+              count('error' in Object(data) ? 'error' : 'run', tool);
+            }
+            setWaited(0);
+          },
+          () => {
+            halt.current = null;
+            setSettled(undefined);
+            setFailed(job);
+            if (counts) count('error', COUNTED[job.kind]);
+          },
+        );
       }, TYPING_PAUSE),
       setTimeout(() => setWaited(SHOW_PROGRESS), TYPING_PAUSE + SHOW_PROGRESS),
       setTimeout(() => setWaited(OFFER_CANCEL), TYPING_PAUSE + OFFER_CANCEL),
     ];
     return () => {
       for (const timer of timers) clearTimeout(timer);
+      // A job for older text is out of date, so it is thrown away.
+      stop.current();
     };
   }, [job, counts]);
 

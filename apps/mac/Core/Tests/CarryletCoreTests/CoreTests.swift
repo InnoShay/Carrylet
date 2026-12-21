@@ -153,3 +153,52 @@ private func temporaryFolder() throws -> URL {
   #expect(!JobOutput(files: [URL(filePath: "/Downloads/a.webp")]).isBeside([a]))
   #expect(!JobOutput().isBeside([a]))
 }
+
+@Test func documentsCanGoOnTheShelfToo() {
+  func tiles(_ names: [String]) -> [PanelTile] {
+    PanelTile.tiles(for: names.map { PickedFile(URL(filePath: "/nowhere/\($0)")) })
+  }
+  #expect(tiles(["a.pdf"]).last == .shelf)
+  #expect(tiles(["a.json"]).last == .shelf)
+  #expect(tiles(["a.zip"]) == [.unzip, .job(.lock)])
+}
+
+@Test func onlySetsOfPicturesCanBeJoined() {
+  var set = ShotSet(name: "Mix")
+  set.shots = [Shot(file: URL(filePath: "/a.png"))]
+  #expect(set.allPictures)
+  set.shots.append(Shot(file: URL(filePath: "/b.pdf")))
+  #expect(!set.allPictures)
+}
+
+@Test func pastesOnlyWhenAskedAllowedAndSomewhereElse() {
+  func paste(_ on: Bool, _ trusted: Bool, _ front: String?) -> Bool {
+    PasteForMe.shouldPaste(enabled: on, trusted: trusted, front: front, own: "app.carrylet")
+  }
+  #expect(paste(true, true, "com.apple.Notes"))
+  #expect(!paste(false, true, "com.apple.Notes"))
+  #expect(!paste(true, false, "com.apple.Notes"))
+  #expect(!paste(true, true, "app.carrylet"))
+  #expect(!paste(true, true, nil))
+}
+
+@Test func keepsThePanelPlaceAndPasteChoices() throws {
+  #expect(!AppSettings().pasteForMe)
+  var settings = AppSettings()
+  settings.pasteForMe = true
+  settings.panelScreen = .main
+  settings.panelBelowMenuBar = true
+  let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+  #expect(back == settings)
+  let odd = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"panelScreen":"moon"}"#.utf8))
+  #expect(odd.panelScreen == .pointer)
+}
+
+@Test func thePanelCanHangBelowTheMenuBar() {
+  let screen = ScreenShape(
+    frame: CGRect(x: 0, y: 0, width: 1512, height: 982), safeTop: 32, leftOfNotch: 660,
+    rightOfNotch: 660)
+  let below = screen.below(menuBar: 37)
+  #expect(!below.hasNotch)
+  #expect(PanelLayout.frame(.open, on: below).maxY == 945)
+}

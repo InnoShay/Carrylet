@@ -22,6 +22,19 @@ struct SettingsView: View {
         LabeledContent("Open the panel") {
           ShortcutRecorder(shortcut: binding(\.openShortcut))
         }
+        Picker("Show on", selection: binding(\.panelScreen)) {
+          Text("The screen with the pointer").tag(PanelScreen.pointer)
+          Text("The main screen").tag(PanelScreen.main)
+        }
+        Toggle("Hang below the menu bar", isOn: binding(\.panelBelowMenuBar))
+        Toggle(
+          "Paste for me",
+          isOn: Binding(get: { model.settings.pasteForMe }, set: { model.setPasteForMe($0) }))
+        Text(
+          "After you press Copy in a tool window, Carrylet closes it and pastes into the app you were in. "
+            + "macOS asks you to allow this under Accessibility."
+        )
+        .font(.caption).foregroundStyle(.secondary)
         Text("VoiceOver also uses Control and Option. Choose other keys if you use it.")
           .font(.caption).foregroundStyle(.secondary)
       }

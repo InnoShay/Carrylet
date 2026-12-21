@@ -31,7 +31,9 @@ struct PanelView: View {
 
   private func thumbnail(_ shot: Shot, height: CGFloat) -> some View {
     Group {
-      if let image = NSImage(contentsOf: shot.file) {
+      if let image = DroppedFile.isPicture(shot.file)
+        ? NSImage(contentsOf: shot.file) : NSWorkspace.shared.icon(forFile: shot.path)
+      {
         Image(nsImage: image).resizable().scaledToFill()
       } else {
         Color.white.opacity(0.1)

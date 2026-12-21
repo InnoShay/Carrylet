@@ -75,8 +75,11 @@ Written by `pnpm run licences`.
 | yaml | 2.9.1 | ISC | https://eemeli.org/yaml/ |
 | zod | 4.6.7 | MIT | https://zod.dev |
 
-`@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),
-shipped as a separate file that loads only when an MP3 is made.
+`@mediabunny/mp3-encoder` contains the LAME 3.100 MP3 encoder (LGPL, https://lame.sourceforge.io),
+shipped as a separate file that loads only when an MP3 is made. Licence text:
+https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html. Source of LAME:
+https://sourceforge.net/projects/lame/files/lame/3.100/. How it is built, so it can be rebuilt
+and swapped: https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder
 
 ## Mac app
 

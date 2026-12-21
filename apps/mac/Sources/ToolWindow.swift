@@ -23,6 +23,31 @@ final class ToolWindow {
     window.isReleasedWhenClosed = false
     window.minSize = NSSize(width: 380, height: 420)
     window.contentView = host.view
+    host.onCopied = { [weak self] in self?.pasteBack() }
+  }
+
+  var pasteForMe = false
+
+  /// Gets out of the way and presses Command V in the app the person was in.
+  private func pasteBack() {
+    guard window.isVisible,
+      PasteForMe.shouldPaste(
+        enabled: pasteForMe, trusted: AXIsProcessTrusted(),
+        front: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+        own: Bundle.main.bundleIdentifier ?? "")
+    else { return }
+    window.orderOut(nil)
+    // The other app needs a moment to take the keyboard back.
+    Task {
+      try? await Task.sleep(for: .milliseconds(150))
+      let source = CGEventSource(stateID: .combinedSessionState)
+      for down in [true, false] {
+        // 9 is the V key.
+        let key = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: down)
+        key?.flags = .maskCommand
+        key?.post(tap: .cghidEventTap)
+      }
+    }
   }
 
   func show(_ tool: Tool, text: String? = nil, on screen: NSScreen?) {

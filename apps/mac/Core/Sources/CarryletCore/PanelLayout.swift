@@ -18,6 +18,13 @@ public struct ScreenShape: Equatable, Sendable {
   }
 
   public var hasNotch: Bool { safeTop > 0 && leftOfNotch > 0 && rightOfNotch > 0 }
+
+  /// The same screen as if it began under the menu bar.
+  public func below(menuBar height: CGFloat) -> ScreenShape {
+    var lower = frame
+    lower.size.height -= height
+    return ScreenShape(frame: lower)
+  }
 }
 
 public enum PanelState: Equatable, Sendable {

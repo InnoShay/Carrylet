@@ -28,10 +28,19 @@ const escapes: Record<string, string> = {
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (mark) => escapes[mark] ?? mark);
 
-function html(rows: string[][], headings: boolean): string {
-  const cell = (tag: string, value: string) =>
+/** A year-month-day that is on the calendar. Other shapes can be read two ways. */
+export function isDate(cell: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cell)) return false;
+  const day = new Date(`${cell}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(cell);
+}
+
+function html(rows: string[][], headings: boolean, dates: boolean): string {
+  const cell = (tag: string, value: string) => {
     // The style keeps Excel from turning text into numbers or dates.
-    `<${tag} style="mso-number-format:'\\@';border:1px solid #999;padding:4px 8px">${escapeHtml(neutralise(value)).replace(/\n/g, '<br>')}</${tag}>`;
+    const asText = dates && isDate(value) ? '' : "mso-number-format:'\\@';";
+    return `<${tag} style="${asText}border:1px solid #999;padding:4px 8px">${escapeHtml(neutralise(value)).replace(/\n/g, '<br>')}</${tag}>`;
+  };
   const body = rows
     .map(
       (row, i) =>
@@ -71,10 +80,12 @@ export function writeTable(
   rows: string[][],
   format: TableFormat,
   headings: boolean,
+  /** Let year-month-day cells become real dates in a sheet. */
+  { dates = false } = {},
 ): string {
   if (format === 'csv') return separated(rows, ',', '\r\n');
   if (format === 'tsv') return separated(rows, '\t', '\n');
-  if (format === 'html') return html(rows, headings);
+  if (format === 'html') return html(rows, headings, dates);
   if (format === 'markdown') return markdown(rows);
   return json(rows, headings);
 }

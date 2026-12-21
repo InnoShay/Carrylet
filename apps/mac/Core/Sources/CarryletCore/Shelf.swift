@@ -33,6 +33,9 @@ public struct ShotSet: Codable, Equatable, Identifiable, Sendable {
   public init(name: String) {
     self.name = name
   }
+
+  /// Joining into an image or PDF only makes sense for pictures.
+  public var allPictures: Bool { shots.allSatisfy { DroppedFile.isPicture($0.file) } }
 }
 
 public enum ExportFormat: String, Codable, CaseIterable, Sendable {

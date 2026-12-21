@@ -131,8 +131,13 @@ struct ShelfView: View {
       Group {
         if shot.isMissing {
           Text("Missing: \(shot.file.lastPathComponent)").font(.caption)
-        } else if let image = NSImage(contentsOf: shot.file) {
+        } else if DroppedFile.isPicture(shot.file), let image = NSImage(contentsOf: shot.file) {
           Image(nsImage: image).resizable().scaledToFit()
+        } else {
+          VStack {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: shot.path)).resizable().scaledToFit()
+            Text(shot.file.lastPathComponent).font(.caption).lineLimit(1).truncationMode(.middle)
+          }
         }
       }
       .frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110)
@@ -206,7 +211,9 @@ struct ShelfView: View {
           }
         )
         .fixedSize()
-        ForEach(ExportFormat.allCases.filter { $0 != .files }, id: \.self) { format in
+        ForEach(
+          ExportFormat.allCases.filter { $0 == .zip || ($0 != .files && set.allPictures) }, id: \.self
+        ) { format in
           Button(format.title) { make(set, format) }
         }
         Button("Copy captions") { model.copyText(ShelfRules.captions(set.shots)) }
