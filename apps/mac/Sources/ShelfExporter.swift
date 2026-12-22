@@ -101,23 +101,25 @@ struct ShelfExporter {
   }
 
   private func joined(
-    _ set: ShotSet, stamps: Bool, layout: ([CGSize]) -> [ShelfRules.Page]
+    _ set: ShotSet, stamps: Bool, shape: String, layout: ([CGSize]) -> [ShelfRules.Page]
   ) throws -> [URL] {
     let images = try set.shots.map(image)
     let folder = try folder()
-    return try layout(images.map(size)).enumerated().map { index, page in
-      let file = folder.appendingPathComponent(ShelfRules.fileName(set.name, index, "png"))
+    let pages = layout(images.map(size))
+    return try pages.enumerated().map { index, page in
+      let file = folder.appendingPathComponent(
+        ShelfRules.joinedName(set.name, shape, index, of: pages.count))
       try write(draw(images, on: page, stamps: stamps), to: file)
       return file
     }
   }
 
   func tall(_ set: ShotSet, stamps: Bool) throws -> [URL] {
-    try joined(set, stamps: stamps) { ShelfRules.tall($0) }
+    try joined(set, stamps: stamps, shape: "tall") { ShelfRules.tall($0) }
   }
 
   func grid(_ set: ShotSet, stamps: Bool) throws -> [URL] {
-    try joined(set, stamps: stamps) { ShelfRules.grid($0) }
+    try joined(set, stamps: stamps, shape: "grid") { ShelfRules.grid($0) }
   }
 
   private func whole(_ set: ShotSet, _ extensionName: String) throws -> URL {

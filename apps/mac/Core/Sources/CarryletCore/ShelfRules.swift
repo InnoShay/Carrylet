@@ -16,6 +16,13 @@ public enum ShelfRules {
     return ext.isEmpty ? numbered : "\(numbered).\(ext)"
   }
 
+  /// A joined picture says how it was joined, and is numbered only when there are several.
+  public static func joinedName(_ set: String, _ shape: String, _ index: Int, of count: Int) -> String {
+    let name = slug(set)
+    let base = "\(name.isEmpty ? "screenshots" : name)-\(shape)"
+    return count == 1 ? "\(base).png" : "\(base)-\(String(format: "%02d", index + 1)).png"
+  }
+
   public static func captions(_ shots: [Shot]) -> String {
     shots.enumerated().compactMap { index, shot in
       let text = shot.caption.trimmingCharacters(in: .whitespacesAndNewlines)

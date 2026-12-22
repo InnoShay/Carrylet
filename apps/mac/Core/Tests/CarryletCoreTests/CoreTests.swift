@@ -299,3 +299,8 @@ private func temporaryFolder() throws -> URL {
     #expect(DroppedFile.isPicture(URL(filePath: "/tmp/\(name)")))
   }
 }
+
+@Test func joinedPicturesSayHowTheyWereJoined() {
+  #expect(ShelfRules.joinedName("Login bug", "tall", 0, of: 1) == "login-bug-tall.png")
+  #expect(ShelfRules.joinedName("Login bug", "grid", 1, of: 2) == "login-bug-grid-02.png")
+}

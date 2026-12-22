@@ -157,6 +157,8 @@ export const whatChangedStrings = {
     sentencesRemoved: (n: number) =>
       n === 1 ? '1 sentence removed' : `${n} sentences removed`,
     valuesChanged: (n: number) => (n === 1 ? '1 value changed' : `${n} values changed`),
+    meaningsFlipped: (n: number) =>
+      n === 1 ? '1 sentence may say the opposite' : `${n} sentences may say the opposite`,
     skipped: (n: number) => (n === 1 ? '1 skipped part' : `${n} skipped parts`),
   },
   example: 'A rewrite that lost things',

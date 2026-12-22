@@ -1425,6 +1425,14 @@ kbd {
   outline: 2px solid var(--lapis);
   outline-offset: 2px;
 }
+/* High contrast modes drop the fill, so the choice is drawn with system colours. */
+@media (forced-colors: active) {
+  .picks.jobs label:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
 .picks:not(.jobs) label {
   display: flex;
   align-items: baseline;

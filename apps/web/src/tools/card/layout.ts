@@ -19,7 +19,7 @@ export type Theme = (typeof THEMES)[number];
 // Text steps down to 28 px before anything moves to another slide.
 export const TEXT_SIZES = [40, 36, 32, 28];
 // A wide card is shown smaller in a feed, so its text is larger.
-export const WIDE_TEXT_SIZES = [48, 42, 36, 32];
+export const WIDE_TEXT_SIZES = [48, 42, 36, 32, 28];
 export const GAP = 24;
 
 const EDGE = 56;

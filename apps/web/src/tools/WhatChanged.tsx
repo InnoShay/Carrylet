@@ -16,6 +16,7 @@ const SUMMED = [
   'importsRemoved',
   'sentencesRemoved',
   'valuesChanged',
+  'meaningsFlipped',
   'skipped',
 ] as const;
 

@@ -171,7 +171,10 @@ function proseReport(before: string, after: string): Report {
       ...(gaveUp ? ['Too different to compare sentence by sentence. Read both.'] : []),
       ...flipped
         .slice(0, MOST)
-        .map(({ from, to }) => `"Not" was removed: ${shorten(from)} Now: ${shorten(to)}`),
+        .map(
+          ({ from, to }) =>
+            `A "no" or "not" may be lost: ${shorten(from)} Now: ${shorten(to)}`,
+        ),
       ...removed
         .slice(0, MOST)
         .map((sentence) => `Sentence removed: ${shorten(sentence)}`),
@@ -182,7 +185,11 @@ function proseReport(before: string, after: string): Report {
     lost: [...flipped.map(({ from }) => from), ...removed].map(
       (sentence) => `"${shorten(sentence)}"`,
     ),
-    stats: { sentencesRemoved: removed.length, valuesChanged: facts.length },
+    stats: {
+      sentencesRemoved: removed.length,
+      valuesChanged: facts.length,
+      meaningsFlipped: flipped.length,
+    },
   };
 }
 

@@ -322,15 +322,17 @@ describe('a "not" that went missing', () => {
         'Please note the plan. Do not share the link.',
         'Please note the plan. Share the link freely.',
       ),
-    ).toContain('"Not" was removed: Do not share the link. Now: Share the link freely.');
+    ).toContain(
+      'A "no" or "not" may be lost: Do not share the link. Now: Share the link freely.',
+    );
     expect(warnings('We never sell your data.', 'We sell your data.')).toContain(
-      'removed',
+      'may be lost',
     );
   });
 
   it('is left alone when another way of saying no remains', () => {
     expect(
       warnings("You can't refund this order.", 'You cannot refund this order.'),
-    ).not.toContain('"Not"');
+    ).not.toContain('may be lost');
   });
 });
