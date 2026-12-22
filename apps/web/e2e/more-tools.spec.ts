@@ -64,7 +64,7 @@ test('moves a table without changing values, and lets it be edited', async ({ pa
   // The headings are not repeated as a row of the table.
   await expect(out.locator('tbody tr')).toHaveCount(2);
   await out.getByRole('button', { name: 'Remove column total' }).click();
-  await expect(out).toContainText('2 rows, 1 columns');
+  await expect(out).toContainText('2 rows, 1 column');
   await out.getByRole('button', { name: 'Undo edit' }).click();
   await expect(out).toContainText('2 rows, 2 columns');
   expect(problems).toEqual([]);
