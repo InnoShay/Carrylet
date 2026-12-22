@@ -1,25 +1,24 @@
 import { Logo } from '@carrylet/ui';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { type Restored, type State, send } from './messages.ts';
+import { type Page, type Restored, type State, send } from './messages.ts';
 import { mount } from './page.ts';
 import { loadSettings, saveSettings } from './settings.ts';
 
 interface Tab {
   id: number;
   host: string;
-  protected: boolean;
+  /** Absent where the extension is not running, so there is nothing to control. */
+  page: Page | undefined;
 }
 
 async function currentTab(): Promise<Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return undefined;
-  const title = await chrome.action.getTitle({ tabId: tab.id });
-  return {
-    id: tab.id,
-    host: tab.url ? new URL(tab.url).hostname : '',
-    protected: title === 'Carrylet: protected',
-  };
+  const page: Page | undefined = await chrome.tabs
+    .sendMessage(tab.id, { kind: 'page' })
+    .catch(() => undefined);
+  return { id: tab.id, host: tab.url ? new URL(tab.url).hostname : '', page };
 }
 
 function Popup() {
@@ -37,8 +36,7 @@ function Popup() {
 
   const host = tab?.host ?? '';
   const isPaused = paused.includes(host);
-  // Elsewhere there is no site to pause and no reply to read.
-  const onSite = tab?.protected || isPaused;
+  const onSite = tab?.page !== undefined;
 
   const restore = async (text: string) => {
     if (!text.trim()) return setSaid('Paste a reply first.');
@@ -72,7 +70,7 @@ function Popup() {
       </p>
       <p>
         <b>
-          {tab?.protected && !isPaused
+          {tab?.page?.box && !isPaused
             ? 'Pastes are checked on this page.'
             : 'Not protected on this page.'}
         </b>

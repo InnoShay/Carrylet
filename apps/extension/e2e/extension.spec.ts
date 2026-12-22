@@ -228,3 +228,29 @@ test('leaves a password box alone', async ({ context }) => {
   await expect(box(page)).toHaveValue(fakes.aws);
   await expect(panel(page)).toHaveCount(0);
 });
+
+test('the popup offers site controls on a chat site, and keeps them after resuming', async ({
+  context,
+  id,
+}) => {
+  await open(context, 'claude.ai');
+  const popup = await context.newPage();
+  // A popup opened as a tab would see itself, so it is pointed at the chat tab.
+  await popup.addInitScript(() => {
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    chrome.tabs.query = (async () => {
+      const [tab] = await query({ url: 'https://claude.ai/*' });
+      return [{ ...tab, url: 'https://claude.ai/' }];
+    }) as typeof chrome.tabs.query;
+  });
+  await popup.goto(`chrome-extension://${id}/popup.html`);
+  const checked = popup.getByText('Pastes are checked on this page.');
+  await expect(checked).toBeVisible();
+  await popup.getByRole('button', { name: 'Pause on this site' }).click();
+  await expect(popup.getByText('Not protected on this page.')).toBeVisible();
+  await popup.getByRole('button', { name: 'Turn back on for this site' }).click();
+  await expect(checked).toBeVisible();
+  await expect(
+    popup.getByRole('button', { name: 'Copy the latest reply with real values' }),
+  ).toBeVisible();
+});

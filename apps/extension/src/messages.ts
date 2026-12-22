@@ -4,7 +4,8 @@ export type Message =
   | { kind: 'restore'; text: string }
   | { kind: 'status'; protected: boolean }
   | { kind: 'state' }
-  | { kind: 'lastReply' };
+  | { kind: 'lastReply' }
+  | { kind: 'page' };
 
 export interface Masked {
   text: string;
@@ -12,6 +13,10 @@ export interface Masked {
 export interface Restored {
   text: string;
   returned: number;
+}
+/** A chat page's own answer: whether it has a box that can be checked. */
+export interface Page {
+  box: boolean;
 }
 export interface State {
   masked: number;
