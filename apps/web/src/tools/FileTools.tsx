@@ -1,5 +1,5 @@
 import { reorder } from '@carrylet/engine/shelf';
-import { HEAD_BYTES, isLockedPdf, kindOf } from '@carrylet/files/kinds';
+import { formatOf, HEAD_BYTES, isLockedPdf, kindOf } from '@carrylet/files/kinds';
 import { type Can, JOBS, type Job, offersFor } from '@carrylet/files/offers';
 import { passwordProblem, strengthOf } from '@carrylet/files/password';
 import { Icon } from '@carrylet/ui';
@@ -24,6 +24,7 @@ const LEVELLED = new Set([
 const NO_MEDIA: Can = { aac: false, mp4: false, webm: false };
 
 interface Item extends Source {
+  format: string;
   id: string;
   name: string;
 }
@@ -39,7 +40,8 @@ async function itemFrom(file: File): Promise<Item> {
   if (kind === 'pdf' && file.size <= LARGE) {
     locked = isLockedPdf(new Uint8Array(await file.arrayBuffer()));
   }
-  return { id: crypto.randomUUID(), name: file.name, file, kind, locked };
+  const format = formatOf(kind, file.name, head);
+  return { id: crypto.randomUUID(), name: file.name, file, kind, format, locked };
 }
 
 const sizeOf = (bytes: number) => {

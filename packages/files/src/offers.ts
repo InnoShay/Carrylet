@@ -18,7 +18,7 @@ export interface Picked {
   /** A PDF or zip that asks for a password. */
   locked?: boolean;
   /** Tells apart formats that share a kind, such as WAV and M4A. */
-  name?: string;
+  format?: string;
 }
 
 /** What this browser can encode. Anything it cannot is left out. */
@@ -34,11 +34,12 @@ const offer = (id: string, name: string, label: Label, note?: string): Offer =>
 const REDRAWN = 'Location and camera details are left out.';
 const ON_WHITE =
   'See-through parts become white. Location and camera details are left out.';
+const SHRUNK = `At Small, big photos also get fewer pixels. ${REDRAWN}`;
 const WORDS_ONLY = 'The text is kept. The layout is not.';
 
 const picture = (kind: Kind): Offer[] => [
-  ...(kind === 'png' ? [] : [offer('to-png', 'PNG', 'Good', REDRAWN)]),
-  ...(kind === 'jpg' ? [] : [offer('to-jpg', 'JPG', 'Good', ON_WHITE)]),
+  offer('to-png', 'PNG', 'Good', REDRAWN),
+  offer('to-jpg', 'JPG', 'Good', ON_WHITE),
   ...(['png', 'jpg'].includes(kind)
     ? [
         offer('to-webp', 'WebP', 'Good', REDRAWN),
@@ -121,12 +122,13 @@ function targets(kind: Kind, can: Can): Offer[] {
 
 /** Only what every one of the files can become. */
 function conversions(files: Picked[], can: Can): Offer[] {
-  const [first, ...rest] = files.map(({ kind, name = '' }) => {
-    const own = `to-${name.slice(name.lastIndexOf('.') + 1).toLowerCase()}`;
-    return targets(kind, can).filter((each) => each.id !== own);
-  });
-  return (first ?? []).filter((one) =>
-    rest.every((list) => list.some((other) => other.id === one.id)),
+  const [first, ...rest] = files.map(({ kind }) => targets(kind, can));
+  // A format every file is already in would change nothing.
+  const done = (id: string) =>
+    files.every(({ kind, format = kind }) => id === `to-${format}`);
+  return (first ?? []).filter(
+    (one) =>
+      !done(one.id) && rest.every((list) => list.some((other) => other.id === one.id)),
   );
 }
 
@@ -136,7 +138,7 @@ function compressions(files: Picked[], can: Can): Offer[] {
   const all = (test: (kind: Kind) => boolean) => files.every(({ kind }) => test(kind));
   return [
     ...(all((kind) => SHRINKABLE.includes(kind))
-      ? [offer('shrink-picture', 'Shrink pictures', 'Good', REDRAWN)]
+      ? [offer('shrink-picture', 'Shrink pictures', 'Good', SHRUNK)]
       : []),
     ...(all((kind) => kind === 'pdf')
       ? [

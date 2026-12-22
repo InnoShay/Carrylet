@@ -1,4 +1,5 @@
 import { FileProblem } from '@carrylet/files/errors';
+import { shrunkSize } from '@carrylet/files/fit';
 import type { Kind } from '@carrylet/files/kinds';
 
 export type PictureType = 'png' | 'jpg' | 'webp' | 'avif';
@@ -84,13 +85,13 @@ export async function convertPicture(
   kind: Kind,
   to: PictureType,
   quality: number,
-  longest = Number.POSITIVE_INFINITY,
+  side = Number.POSITIVE_INFINITY,
+  shrunk?: () => void,
 ): Promise<Blob> {
   const bitmap = await openPicture(file, kind);
   try {
-    const scale = Math.min(1, longest / Math.max(bitmap.width, bitmap.height));
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const { width, height } = shrunkSize(bitmap.width, bitmap.height, side);
+    if (width < bitmap.width || height < bitmap.height) shrunk?.();
     const { canvas, context } = canvasOf(width, height, to === 'jpg');
     context.imageSmoothingQuality = 'high';
     context.drawImage(bitmap, 0, 0, width, height);

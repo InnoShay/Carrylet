@@ -30,8 +30,8 @@ const SAME = 'This is as small as we can make it. Your file is unchanged.';
 const QUALITY: Record<Level, number> = { light: 0.9, balanced: 0.75, small: 0.55 };
 const SCALE: Record<Level, number> = { light: 2.5, balanced: 2, small: 1.3 };
 
-// At the Small level big photos are also made smaller on screen.
-const SMALL_SIDE = 2048;
+// At the Small level big photos also get fewer pixels.
+const SMALL_SIDE = 1536;
 
 const blobOf = (bytes: Uint8Array | string, type: string) =>
   new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], { type });
@@ -94,10 +94,13 @@ async function one(id: string, source: Source, task: Task): Promise<Entry[]> {
     case 'shrink-picture': {
       // PNG cannot lose quality, so only a fresh save is tried.
       const to = kind as PictureType;
-      const longest = settings.level === 'small' ? SMALL_SIDE : undefined;
-      const made = await convertPicture(file, kind, to, quality, longest);
-      if (longest && made.size < file.size)
-        task.notes.push(`${file.name}: no side is longer than ${longest} pixels now.`);
+      const side = settings.level === 'small' ? SMALL_SIDE : undefined;
+      let shrunk = false;
+      const made = await convertPicture(file, kind, to, quality, side, () => {
+        shrunk = true;
+      });
+      if (shrunk && made.size < file.size)
+        task.notes.push(`${file.name}: the shorter side is now ${side} pixels.`);
       return onlyIfSmaller(source, made, outputName(file.name, to, 'compressed'), task);
     }
     case 'pdf-png':

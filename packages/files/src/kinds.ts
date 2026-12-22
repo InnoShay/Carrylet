@@ -84,6 +84,17 @@ export function kindOf(name: string, head: Uint8Array): Kind {
   return head.length > 0 && !head.includes(0) ? 'text' : 'other';
 }
 
+/** The exact format where several share a kind, such as WAV and MP3. */
+export function formatOf(kind: Kind, name: string, head: Uint8Array): string {
+  if (kind !== 'audio' && kind !== 'video') return kind;
+  const at = (from: number, to: number) =>
+    String.fromCharCode(...head.subarray(from, to));
+  if (at(0, 4) === 'RIFF') return 'wav';
+  if (at(0, 3) === 'ID3') return 'mp3';
+  if (at(4, 11) === 'ftypM4A') return 'm4a';
+  return extensionOf(name);
+}
+
 export const isPicture = (kind: Kind): boolean =>
   ['png', 'jpg', 'gif', 'webp', 'avif', 'heic', 'bmp', 'tiff', 'svg'].includes(kind);
 
