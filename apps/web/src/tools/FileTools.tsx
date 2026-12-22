@@ -12,10 +12,20 @@ import { Head, Notes, QuietButton } from './parts.tsx';
 import type { ToolProps } from './tool.ts';
 
 const LARGE = 500 * 1024 * 1024;
+// The jobs where Light, Balanced and Small give different results.
+const LEVELLED = new Set([
+  'shrink-picture',
+  'shrink-audio',
+  'shrink-video',
+  'pdf-smallest',
+  'pdf-png',
+  'pdf-jpg',
+]);
 const NO_MEDIA: Can = { aac: false, mp4: false, webm: false };
 
 interface Item extends Source {
   id: string;
+  name: string;
 }
 
 async function itemFrom(file: File): Promise<Item> {
@@ -29,7 +39,7 @@ async function itemFrom(file: File): Promise<Item> {
   if (kind === 'pdf' && file.size <= LARGE) {
     locked = isLockedPdf(new Uint8Array(await file.arrayBuffer()));
   }
-  return { id: crypto.randomUUID(), file, kind, locked };
+  return { id: crypto.randomUUID(), name: file.name, file, kind, locked };
 }
 
 const sizeOf = (bytes: number) => {
@@ -85,8 +95,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
 
   const locking = id === 'lock-zip' || id === 'lock-pdf';
   const unlocking = id === 'unlock-pdf' || (id === 'unlock-zip' && items[0]?.locked);
-  const levelled =
-    id.startsWith('shrink') || id.startsWith('pdf-') || id === 'pdf-smallest';
+  const levelled = LEVELLED.has(id);
   const waiting = locking
     ? passwordProblem(first, second)
     : unlocking && first === '' && id !== 'unlock-pdf'
@@ -181,19 +190,38 @@ export function FileTools({ active, onNotice }: ToolProps) {
     );
   };
 
+  // On a narrow screen the results are below the fold, so they are brought up.
+  const results = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!outcome && !problem) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    results.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: calm ? 'auto' : 'smooth',
+    });
+  }, [outcome, problem]);
+
   const busy = progress !== undefined;
   const size = items.reduce((total, item) => total + item.file.size, 0);
 
   return (
     <>
       <Head title={words.title} line={words.line} />
-      <div className="shelf">
+      <div className="files">
         <section
-          className="pane glass"
+          className="pane glass files-in"
           aria-label={words.files}
-          onDragOver={(event) => event.preventDefault()}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.currentTarget.classList.add('over');
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+              event.currentTarget.classList.remove('over');
+          }}
           onDrop={(event) => {
             event.preventDefault();
+            event.currentTarget.classList.remove('over');
             void add([...event.dataTransfer.files]);
           }}
         >
@@ -219,7 +247,14 @@ export function FileTools({ active, onNotice }: ToolProps) {
             />
           </div>
           {items.length === 0 ? (
-            <p className="shelf-empty">{words.hint}</p>
+            <button
+              type="button"
+              className="files-drop"
+              onClick={() => picker.current?.click()}
+            >
+              <Icon name="files" />
+              {words.hint}
+            </button>
           ) : (
             <ol className="file-list">
               {items.map((item, i) => (
@@ -264,7 +299,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
           {size > LARGE && <Notes notes={[words.large]} />}
         </section>
 
-        <section className="pane glass" aria-label={words.todo}>
+        <section className="pane glass files-todo" aria-label={words.todo}>
           <div className="pane-h">
             <h2>{words.todo}</h2>
           </div>
@@ -279,7 +314,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
               </p>
             ) : (
               <>
-                <fieldset className="choices inline">
+                <fieldset className="picks jobs">
                   <legend>{words.job}</legend>
                   {jobs.map((each) => (
                     <label key={each}>
@@ -296,7 +331,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
                     </label>
                   ))}
                 </fieldset>
-                <fieldset className="choices">
+                <fieldset className="picks">
                   <legend>{words.choice}</legend>
                   {offers.map((each) => (
                     <label key={each.id}>
@@ -406,11 +441,23 @@ export function FileTools({ active, onNotice }: ToolProps) {
                 )}
               </>
             )}
-            <div aria-live="polite" className="outcome">
+            <QuietButton onClick={offline}>{words.offline}</QuietButton>
+          </div>
+        </section>
+
+        <div aria-live="polite" className="files-out">
+          {(problem || outcome) && (
+            <section
+              ref={results}
+              className="pane glass outcome"
+              aria-label={words.result}
+            >
+              <div className="pane-h">
+                <h2>{words.result}</h2>
+              </div>
               {problem && <p className="note">{problem}</p>}
               {outcome && (
                 <>
-                  <h3>{words.result}</h3>
                   {outcome.print && <p className="note">{words.printed}</p>}
                   <Notes notes={outcome.notes} />
                   {outcome.clashes.map((clash) => (
@@ -458,10 +505,9 @@ export function FileTools({ active, onNotice }: ToolProps) {
                   )}
                 </>
               )}
-            </div>
-            <QuietButton onClick={offline}>{words.offline}</QuietButton>
-          </div>
-        </section>
+            </section>
+          )}
+        </div>
       </div>
     </>
   );

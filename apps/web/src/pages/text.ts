@@ -46,7 +46,7 @@ export const HOW_TOS: readonly HowTo[] = [
     tool: 'file-tools',
     steps: [
       'Drop the PDF into the box, or choose it.',
-      'Choose Lock and pick PDF password (AES-256). A locked zip is offered first.',
+      'Choose Lock. PDF password (AES-256) is already picked.',
       'Type a password of at least 8 characters twice.',
       'Press the button, then download the locked copy.',
     ],

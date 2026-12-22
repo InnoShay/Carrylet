@@ -25,6 +25,21 @@ describe('what can be done', () => {
     expect(ids('compress', ['video'], none)).toEqual(['zip']);
   });
 
+  it('puts what most people want first', () => {
+    expect(ids('compress', ['jpg'])).toEqual(['shrink-picture', 'zip']);
+    expect(ids('compress', ['pdf'])[0]).toBe('pdf-tidy');
+    expect(ids('compress', ['pdf']).at(-1)).toBe('zip');
+    expect(ids('lock', ['png'])).toEqual(['lock-zip']);
+  });
+
+  it('does not offer a file its own format', () => {
+    const named = (name: string) => [{ kind: 'audio' as const, name }];
+    const to = (name: string) =>
+      offersFor('convert', named(name), CAN).map((offer) => offer.id);
+    expect(to('tone.WAV')).toEqual(['to-mp3', 'to-m4a']);
+    expect(to('song.m4a')).toEqual(['to-mp3', 'to-wav']);
+  });
+
   it('matches merging to the kinds', () => {
     expect(ids('merge', ['pdf'])).toEqual([]);
     expect(ids('merge', ['pdf', 'pdf'])).toEqual(['merge-pdf']);
@@ -42,7 +57,7 @@ describe('what can be done', () => {
     expect(offersFor('convert', locked, CAN)).toEqual([]);
     expect(offersFor('lock', locked, CAN)).toEqual([]);
     expect(ids('unlock', ['pdf'])).toEqual([]);
-    expect(ids('lock', ['pdf'])).toEqual(['lock-zip', 'lock-pdf']);
+    expect(ids('lock', ['pdf'])).toEqual(['lock-pdf', 'lock-zip']);
     for (const job of JOBS) expect(ids(job, [])).toEqual([]);
   });
 });

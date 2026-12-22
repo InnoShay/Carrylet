@@ -16,6 +16,7 @@ import {
   TEXT_SIZES,
   THEMES,
   type Theme,
+  WIDE_TEXT_SIZES,
 } from './card/layout.ts';
 import { nameOfPart, Slide } from './card/Slide.tsx';
 import { InputPane } from './InputPane.tsx';
@@ -98,9 +99,10 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
     const body = box.querySelector<HTMLElement>('.card-body');
     const card = box.querySelector<HTMLElement>('.card');
     if (!body || !card) return;
-    let textSize = TEXT_SIZES[0] ?? 28;
+    const sizes = size === 'wide' ? WIDE_TEXT_SIZES : TEXT_SIZES;
+    let textSize = sizes[0] ?? 28;
     let heights: number[] = [];
-    for (const each of TEXT_SIZES) {
+    for (const each of sizes) {
       card.style.fontSize = `${each}px`;
       textSize = each;
       heights = ([...body.children] as HTMLElement[]).map((node) => node.offsetHeight);
@@ -117,7 +119,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
       }),
     });
     setAt(0);
-  }, [out, parts, room.height]);
+  }, [out, parts, room.height, size]);
 
   const slides = layout?.slides ?? [];
   const current = slides[Math.min(at, slides.length - 1)];
