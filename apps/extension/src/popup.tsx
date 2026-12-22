@@ -37,6 +37,8 @@ function Popup() {
 
   const host = tab?.host ?? '';
   const isPaused = paused.includes(host);
+  // Elsewhere there is no site to pause and no reply to read.
+  const onSite = tab?.protected || isPaused;
 
   const restore = async (text: string) => {
     if (!text.trim()) return setSaid('Paste a reply first.');
@@ -76,7 +78,7 @@ function Popup() {
         </b>
       </p>
       <p>Masked this session: {masked}</p>
-      {host && (
+      {onSite && (
         <button
           type="button"
           className="btn btn-glass btn-sm"
@@ -91,9 +93,11 @@ function Popup() {
           {isPaused ? 'Turn back on for this site' : 'Pause on this site'}
         </button>
       )}
-      <button type="button" className="btn btn-primary btn-sm" onClick={latest}>
-        Copy the latest reply with real values
-      </button>
+      {onSite && (
+        <button type="button" className="btn btn-primary btn-sm" onClick={latest}>
+          Copy the latest reply with real values
+        </button>
+      )}
       <label className="field">
         Or paste a reply
         <textarea
