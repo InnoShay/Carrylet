@@ -308,3 +308,29 @@ describe('speed and safety', () => {
     );
   });
 });
+
+describe('a "not" that went missing', () => {
+  const warnings = (text: string, second: string) => {
+    const out = whatChanged({ text, second });
+    if ('error' in out) throw new Error(out.detail);
+    return out.warnings.join('\n');
+  };
+
+  it('is named, because it turns the sentence round', () => {
+    expect(
+      warnings(
+        'Please note the plan. Do not share the link.',
+        'Please note the plan. Share the link freely.',
+      ),
+    ).toContain('"Not" was removed: Do not share the link. Now: Share the link freely.');
+    expect(warnings('We never sell your data.', 'We sell your data.')).toContain(
+      'removed',
+    );
+  });
+
+  it('is left alone when another way of saying no remains', () => {
+    expect(
+      warnings("You can't refund this order.", 'You cannot refund this order.'),
+    ).not.toContain('"Not"');
+  });
+});

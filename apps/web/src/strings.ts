@@ -237,7 +237,8 @@ export const tableStrings = {
   dates: 'Copy 2026-03-01 style dates as real dates',
   table: 'Table',
   tableNumber: (n: number) => `Table ${n}`,
-  size: (rows: number, columns: number) => `${rows} rows, ${columns} columns`,
+  size: (rows: number, columns: number) =>
+    `${rows} ${rows === 1 ? 'row' : 'rows'}, ${columns} ${columns === 1 ? 'column' : 'columns'}`,
   copySheet: 'Copy for Sheets or Docs',
   copyCsv: 'Copy CSV',
   copyMarkdown: 'Copy Markdown',

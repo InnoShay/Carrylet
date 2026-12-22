@@ -170,8 +170,8 @@ test('collects shots, reorders them with their captions and sends them as one', 
     'first',
   );
   await page.getByRole('checkbox', { name: 'Number each picture' }).check();
-  expect(await saved(page, 'One tall image')).toBe('login-bug-01.png');
-  expect(await saved(page, 'Grid image')).toBe('login-bug-01.png');
+  expect(await saved(page, 'One tall image')).toBe('login-bug-tall.png');
+  expect(await saved(page, 'Grid image')).toBe('login-bug-grid.png');
   expect(await saved(page, 'PDF')).toBe('login-bug.pdf');
   expect(await saved(page, 'Zip')).toBe('login-bug.zip');
   expect(problems).toEqual([]);

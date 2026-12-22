@@ -79,20 +79,27 @@ async function joined(
   set: KeptSet,
   stamps: boolean,
   layout: typeof tallPages,
+  shape: 'tall' | 'grid',
 ): Promise<Made[]> {
   const pages = layout(set.shots);
   const made: Made[] = [];
   for (const [i, page] of pages.entries()) {
     made.push({
-      name: fileName(set.name, i, 'png'),
+      // A number is needed only when the set would not fit in one picture.
+      name:
+        pages.length === 1
+          ? whole(set, 'png').replace(/\.png$/, `-${shape}.png`)
+          : fileName(set.name, i, 'png').replace(/(-\d+\.png)$/, `-${shape}$1`),
       file: await draw(set.shots, page, stamps),
     });
   }
   return made;
 }
 
-export const tall = (set: KeptSet, stamps: boolean) => joined(set, stamps, tallPages);
-export const grid = (set: KeptSet, stamps: boolean) => joined(set, stamps, gridPages);
+export const tall = (set: KeptSet, stamps: boolean) =>
+  joined(set, stamps, tallPages, 'tall');
+export const grid = (set: KeptSet, stamps: boolean) =>
+  joined(set, stamps, gridPages, 'grid');
 
 const each = (set: KeptSet, stamps: boolean) =>
   Promise.all(
