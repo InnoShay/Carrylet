@@ -77,7 +77,30 @@ export function addBundled(listed: ShippedPackage[], bundled: unknown): ShippedP
   return [...shipped, ...missed].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 
-export function renderReport(packages: ShippedPackage[]): string {
+const addonSchema = z.array(z.object({ name: z.string(), licence: z.string() }));
+export type AddonPart = z.infer<typeof addonSchema>[number];
+export const readAddonParts = (listing: unknown) => addonSchema.parse(listing);
+
+function renderAddon(parts: AddonPart[]): string {
+  if (parts.length === 0) return '';
+  const rows = parts.map(({ name, licence }) => `| ${name} | ${licence} |`);
+  return `
+## Mac Python add-on
+
+Downloaded only if you ask for it. It holds these. Python
+is the build from https://github.com/astral-sh/python-build-standalone, which leaves out the GPL
+libraries and also contains C libraries under their own licences.
+
+| Part | Licence |
+|---|---|
+${rows.join('\n')}
+`;
+}
+
+export function renderReport(
+  packages: ShippedPackage[],
+  addon: AddonPart[] = [],
+): string {
   const intro = '# Third-party licences\n\nWritten by `pnpm run licences`.\n\n';
   if (packages.length === 0) return `${intro}No third-party packages are shipped yet.\n`;
   const rows = packages.map(
@@ -90,5 +113,5 @@ export function renderReport(packages: ShippedPackage[]): string {
     : '';
   const mac =
     '\n## Mac app\n\nSparkle 2.10.1 (MIT, https://github.com/sparkle-project/Sparkle) installs updates.\n';
-  return `${intro}| Package | Version | Licence | Source |\n|---|---|---|---|\n${rows.join('\n')}\n${inside}${mac}`;
+  return `${intro}| Package | Version | Licence | Source |\n|---|---|---|---|\n${rows.join('\n')}\n${inside}${mac}${renderAddon(addon)}`;
 }

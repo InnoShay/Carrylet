@@ -8,6 +8,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 /usr/bin/ditto -x -k "${1:?the zip}" "$work/addon"
 python="$work/addon/python/bin/python3"
+parts="$(cd "$(dirname "$0")" && pwd)/parts.json"
 offline() { /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' "$python" -I "$@"; }
 
 cd "$work"
@@ -39,4 +40,13 @@ for d in sorted(distributions(), key=lambda d: d.metadata["Name"].lower()):
     said = m.get("License-Expression") or "; ".join(c.split(" :: ")[-1] for c in m.get_all("Classifier", []) if c.startswith("License")) or (m.get("License") or "not stated").splitlines()[0]
     print("licence:", m["Name"], d.version, "|", said[:80])
 '
+# A part that is not listed has had no one look at its licence.
+offline -c '
+import json, sys
+from importlib.metadata import distributions
+plain = lambda name: name.lower().replace("_", "-")
+listed = {plain(part["name"]) for part in json.load(open(sys.argv[1]))}
+unlisted = sorted({plain(d.metadata["Name"]) for d in distributions()} - listed)
+sys.exit("not in parts.json: " + ", ".join(unlisted) if unlisted else 0)
+' "$parts"
 echo "The pack works."
