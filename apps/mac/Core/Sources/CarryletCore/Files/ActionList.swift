@@ -74,13 +74,14 @@ extension FileAction {
   ]
 
   private static let compressing: [FileAction] = [
-    .init("mac-zip", .compress, "Zip", .exact, everything, together: 1, note: "Every byte is kept."),
     .init("mac-shrink-picture", .compress, "Shrink pictures", .good, [.png, .jpg, .heic], note: cameraData),
     .init("shrink-picture", .compress, "Shrink pictures", .good, [.webp], engine: .web, note: cameraData),
     .init("mac-shrink-pdf", .compress, "Lighter PDF", .good, [.pdf], note: "Pictures are re-saved. Text stays selectable."),
     .init("mac-pdf-smallest", .compress, "Smallest PDF", .approximate, [.pdf], note: "Pages become pictures. Text will no longer be selectable."),
     .init("mac-shrink-audio", .compress, "Shrink audio", .good, [.audio], note: "Saved as M4A."),
     .init("mac-shrink-video", .compress, "Shrink video", .good, [.video], note: "Saved as MP4."),
+    // Last, because it rarely makes photos, sound or PDFs much smaller.
+    .init("mac-zip", .compress, "Zip", .exact, everything, together: 1, note: "Every byte is kept."),
   ]
 
   private static let joining: [FileAction] = [

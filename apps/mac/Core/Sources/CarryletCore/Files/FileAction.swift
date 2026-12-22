@@ -59,6 +59,10 @@ public struct FileAction: Identifiable, Hashable, Sendable {
   private func takes(_ files: [PickedFile]) -> Bool {
     guard !files.isEmpty, files.allSatisfy({ accepts.contains($0.kind) }) else { return false }
     if let together, files.count < together { return false }
+    // A file is not offered the format it is already in.
+    if job == .convert, files.allSatisfy({ Self.format(of: $0) == id.split(separator: "-").last.map(String.init) }) {
+      return false
+    }
     // The web code reads files, not folders.
     if engine == .web, files.contains(where: \.isFolder) { return false }
     if job == .unlock {
@@ -76,6 +80,11 @@ public struct FileAction: Identifiable, Hashable, Sendable {
       return !kinds.isSubset(of: FileKind.pictures) && kinds != [.pdf]
     }
     return true
+  }
+
+  private static func format(of file: PickedFile) -> String {
+    let name = file.url.pathExtension.lowercased()
+    return name == "aif" ? "aiff" : name
   }
 
   public static func offers(

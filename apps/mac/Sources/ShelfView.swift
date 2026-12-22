@@ -25,6 +25,11 @@ struct ShelfView: View {
     return set
   }
 
+  /// Recent is chosen by the person, or is all there is to show.
+  private var showsRecent: Bool {
+    selection == recentID || (selection == nil && model.shelf.sets.isEmpty)
+  }
+
   var body: some View {
     NavigationSplitView {
       List(selection: $selection) {
@@ -57,7 +62,7 @@ struct ShelfView: View {
           }
         }
         if !model.message.isEmpty { Text(model.message).foregroundStyle(.secondary) }
-        detail(selection == recentID ? recent : chosen)
+        detail(showsRecent ? recent : chosen)
       }
       .padding()
     }

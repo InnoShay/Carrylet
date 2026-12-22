@@ -277,3 +277,25 @@ private func temporaryFolder() throws -> URL {
     PanelLayout.size(.open, on: screen, working: true).height
       == PanelLayout.open.height + PanelLayout.workingHeight)
 }
+
+@Test func aSoundFileIsNotOfferedItsOwnFormat() {
+  func ids(_ name: String) -> [String] {
+    FileAction.offers(.convert, for: [PickedFile(URL(filePath: "/tmp/\(name)"))]).map(\.id)
+  }
+  #expect(!ids("tone.WAV").contains("mac-wav"))
+  #expect(ids("tone.wav").contains("mac-m4a"))
+  #expect(!ids("song.m4a").contains("mac-m4a"))
+  #expect(!ids("take.aif").contains("mac-aiff"))
+  #expect(!ids("clip.mov").contains("mac-mov"))
+}
+
+@Test func shrinkingComesBeforeZip() {
+  let photo = [PickedFile(URL(filePath: "/tmp/photo.jpg"))]
+  #expect(FileAction.offers(.compress, for: photo).map(\.id) == ["mac-shrink-picture", "mac-zip"])
+}
+
+@Test func webpAvifAndBmpArePicturesToo() {
+  for name in ["a.webp", "a.AVIF", "a.bmp"] {
+    #expect(DroppedFile.isPicture(URL(filePath: "/tmp/\(name)")))
+  }
+}
