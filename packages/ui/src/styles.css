@@ -486,6 +486,10 @@ h3 {
 .pane-f .grow {
   flex: 1;
 }
+/* A table is typed once and read for longer, so its box leaves room for the result. */
+.table-stack > .pane:first-child .pane-b {
+  height: clamp(150px, 22vh, 260px);
+}
 .pane-f.top {
   padding: 0 6px 8px;
   min-height: 0;
@@ -1275,7 +1279,7 @@ kbd {
   background: #000;
   color: #eef0fb;
   transform-origin: top;
-  animation: mac-open 7s var(--spring) infinite;
+  animation: mac-open 0.9s var(--spring) 0.3s both;
 }
 .mp-clip {
   display: flex;
@@ -1327,15 +1331,10 @@ kbd {
   width: 56%;
   height: 56%;
 }
-/* It rests as a notch, opens, stays long enough to read and closes again. */
+/* It opens once from the notch and stays, so nothing keeps moving. */
 @keyframes mac-open {
-  0%,
-  100% {
+  from {
     transform: scale(0.45, 0.14);
-  }
-  12%,
-  88% {
-    transform: none;
   }
 }
 .paste-demo {

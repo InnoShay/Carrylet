@@ -36,19 +36,31 @@ function box(): { root: ShadowRoot; panel: HTMLDivElement; close: () => void } {
   return { root, panel, close: () => host.remove() };
 }
 
-const SHORT = new Set(['AWS', 'JWT', 'UPI', 'PAN', 'IP', 'API', 'AI', 'URL']);
+/** Words that are not written the ordinary way. */
+const SPELLED: Record<string, string> = {
+  AI: 'AI',
+  API: 'API',
+  AWS: 'AWS',
+  GITHUB: 'GitHub',
+  IP: 'IP',
+  JWT: 'JWT',
+  NPM: 'npm',
+  PAN: 'PAN',
+  UPI: 'UPI',
+  URL: 'URL',
+};
 
 /** "AWS_KEY" reads as "AWS key". */
 const named = (type: string) =>
   type
     .split('_')
-    .map((word, i) =>
-      SHORT.has(word)
-        ? word
-        : i === 0
-          ? word.charAt(0) + word.slice(1).toLowerCase()
-          : word.toLowerCase(),
-    )
+    .map((word, i) => {
+      const plain = word.toLowerCase();
+      return (
+        SPELLED[word] ??
+        (i === 0 ? plain.charAt(0).toUpperCase() + plain.slice(1) : plain)
+      );
+    })
     .join(' ');
 
 const element = (tag: string, text: string) => {

@@ -114,7 +114,7 @@ export const safePasteStrings = {
   trust: 'Always trust',
   trusted: 'Trusted. It will be left as it is from now on.',
   exposed: 'If a real key was already shared, change it.',
-  clickWords: 'Names are not detected. Click any word on the right to mask it.',
+  clickWords: 'Names are not detected. Click any word in the result to mask it.',
   maskWord: (word: string) => `Mask ${word}`,
   clearSession: 'Forget saved values',
   forgotten: 'Saved values forgotten.',

@@ -13,11 +13,12 @@ const Settings = lazy(async () => ({
 
 const BODIES: Record<InfoName, () => React.ReactNode> = {
   settings: () => (
-    <section className="sheet glass">
-      <Suspense fallback={null}>
+    // The card arrives with what is in it, never empty.
+    <Suspense fallback={null}>
+      <section className="sheet glass">
         <Settings />
-      </Suspense>
-    </section>
+      </section>
+    </Suspense>
   ),
   privacy: () => (
     <section className="sheet glass">

@@ -12,6 +12,11 @@ test('the actions of a long result sit above it, not over it', async ({ page }) 
   const copy = result.getByRole('button', { name: 'Copy for Sheets or Docs' });
   await expect(result.getByRole('table')).toBeVisible();
   expect(await top(copy)).toBeLessThan(await top(result.getByRole('table')));
+  // The row above the table is clear of the dock on a short screen.
+  await result.getByRole('button', { name: 'Copy CSV' }).click({ trial: true });
+  const dock = await top(page.getByRole('navigation', { name: 'Tools', exact: true }));
+  const other = await result.getByRole('button', { name: 'Copy CSV' }).boundingBox();
+  expect((other?.y ?? 0) + (other?.height ?? 0)).toBeLessThanOrEqual(dock);
 });
 
 test('the search list stays inside the window and follows the arrow keys', async ({
