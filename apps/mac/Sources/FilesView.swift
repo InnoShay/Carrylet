@@ -78,7 +78,7 @@ struct FilesView: View {
             }
           }
           if model.needsPassword { passwords(lock: action.job == .lock) }
-          Button("Start") { model.start() }
+          Button(action.job.title) { model.start() }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.defaultAction)
             .disabled(model.problem != nil)

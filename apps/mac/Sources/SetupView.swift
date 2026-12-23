@@ -9,7 +9,7 @@ struct SetupView: View {
 
   var body: some View {
     VStack(spacing: 16) {
-      Text(model.position).font(.caption).foregroundStyle(.secondary)
+      dots
       Spacer(minLength: 0)
       step.frame(maxWidth: 440)
       Spacer(minLength: 0)
@@ -22,9 +22,39 @@ struct SetupView: View {
           .keyboardShortcut(.defaultAction)
       }
     }
+    .controlSize(.large)
     .padding(24)
     .frame(width: 560, height: 460)
     .multilineTextAlignment(.center)
+  }
+
+  /// Where in the steps this is, drawn as dots and spoken as words.
+  private var dots: some View {
+    HStack(spacing: 6) {
+      ForEach(model.steps, id: \.self) { step in
+        Capsule()
+          .fill(step == model.step ? Color.accentColor : Color.secondary.opacity(0.3))
+          .frame(width: step == model.step ? 18 : 6, height: 6)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(model.position)
+  }
+
+  private var symbol: String? {
+    switch model.step {
+    case .welcome: nil
+    case .folder: "folder"
+    case .thumbnail: "pip"
+    case .tryShot: "camera.viewfinder"
+    case .panel: "rectangle.topthird.inset.filled"
+    case .drop: "tray.and.arrow.down"
+    case .shortcuts: "command"
+    case .login: "power"
+    case .addons: "puzzlepiece.extension"
+    case .counts: "chart.bar"
+    case .done: "checkmark.circle"
+    }
   }
 
   private func heading(_ title: String, _ words: String) -> some View {
@@ -46,8 +76,19 @@ struct SetupView: View {
 
   @ViewBuilder private var step: some View {
     VStack(spacing: 16) {
+      if let symbol {
+        Image(systemName: symbol)
+          .font(.system(size: 44, weight: .light))
+          .foregroundStyle(.tint)
+          .frame(height: 56)
+          .accessibilityHidden(true)
+      }
       switch model.step {
       case .welcome:
+        Image(nsImage: NSApplication.shared.applicationIconImage)
+          .resizable()
+          .frame(width: 88, height: 88)
+          .accessibilityHidden(true)
         heading("Welcome to Carrylet", "Small tools for the things you move between apps. Nothing leaves your Mac.")
         HStack(spacing: 32) {
           picture("doc.on.clipboard", "Clean what you paste")
@@ -126,7 +167,7 @@ struct SetupView: View {
 
   private func picture(_ symbol: String, _ words: String) -> some View {
     VStack(spacing: 8) {
-      Image(systemName: symbol).font(.largeTitle)
+      Image(systemName: symbol).font(.largeTitle).foregroundStyle(.tint)
       Text(words).font(.caption)
     }
     .frame(width: 110)

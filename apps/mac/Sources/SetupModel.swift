@@ -26,7 +26,7 @@ final class SetupModel {
   }
 
   /// Steps that would ask about something the person has no use for are left out.
-  private var steps: [Step] {
+  var steps: [Step] {
     Step.allCases.filter {
       $0 != .tryShot && $0 != .thumbnail || settings.settings.screenshotFolder != nil
     }
