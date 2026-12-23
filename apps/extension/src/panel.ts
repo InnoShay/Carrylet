@@ -10,6 +10,11 @@ const STYLE = `
     box-shadow: 0 12px 40px rgb(0 0 0 / .25); }
   @media (prefers-color-scheme: dark) {
     div.panel { background: #151829; color: #eef0fb; border-color: #343a5c; } }
+  div.panel { animation: in .28s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes in { from { opacity: 0; transform: translateY(-12px); } }
+  @media (prefers-reduced-motion: reduce) { div.panel { animation: none; } }
+  p.from { margin: 0 0 6px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  p.from::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: #d2a354; }
   h2 { margin: 0 0 8px; font-size: 15px; }
   ul { margin: 0 0 12px; padding-left: 18px; }
   button { font: inherit; padding: 8px 12px; border-radius: 10px; cursor: pointer;
@@ -31,6 +36,21 @@ function box(): { root: ShadowRoot; panel: HTMLDivElement; close: () => void } {
   return { root, panel, close: () => host.remove() };
 }
 
+const SHORT = new Set(['AWS', 'JWT', 'UPI', 'PAN', 'IP', 'API', 'AI', 'URL']);
+
+/** "AWS_KEY" reads as "AWS key". */
+const named = (type: string) =>
+  type
+    .split('_')
+    .map((word, i) =>
+      SHORT.has(word)
+        ? word
+        : i === 0
+          ? word.charAt(0) + word.slice(1).toLowerCase()
+          : word.toLowerCase(),
+    )
+    .join(' ');
+
 const element = (tag: string, text: string) => {
   const made = document.createElement(tag);
   made.textContent = text;
@@ -51,9 +71,7 @@ export function ask(found: Hit[]): Promise<Choice> {
     panel.setAttribute('aria-label', 'Carrylet stopped a paste');
     const list = document.createElement('ul');
     for (const hit of found.slice(0, 5))
-      list.append(
-        element('li', `${hit.type.toLowerCase().replaceAll('_', ' ')}: ${hit.hint}`),
-      );
+      list.append(element('li', `${named(hit.type)}: ${hit.hint}`));
     if (found.length > 5) list.append(element('li', `and ${found.length - 5} more`));
     const finish = (choice: Choice) => {
       removeEventListener('keydown', onEscape, true);
@@ -78,7 +96,10 @@ export function ask(found: Hit[]): Promise<Choice> {
     };
     addEventListener('keydown', onEscape, true);
     const first = button('Paste masked', 'masked', true);
+    const from = element('p', 'Carrylet');
+    from.className = 'from';
     panel.append(
+      from,
       element('h2', 'This paste holds something private'),
       list,
       first,

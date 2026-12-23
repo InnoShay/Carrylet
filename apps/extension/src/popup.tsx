@@ -1,4 +1,4 @@
-import { Logo } from '@carrylet/ui';
+import { Icon, Logo } from '@carrylet/ui';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Page, type Restored, type State, send } from './messages.ts';
@@ -37,6 +37,7 @@ function Popup() {
   const host = tab?.host ?? '';
   const isPaused = paused.includes(host);
   const onSite = tab?.page !== undefined;
+  const checking = Boolean(tab?.page?.box) && !isPaused;
 
   const restore = async (text: string) => {
     if (!text.trim()) return setSaid('Paste a reply first.');
@@ -68,14 +69,17 @@ function Popup() {
         <Logo />
         Carrylet
       </p>
-      <p>
-        <b>
-          {tab?.page?.box && !isPaused
-            ? 'Pastes are checked on this page.'
-            : 'Not protected on this page.'}
-        </b>
-      </p>
-      <p>Masked this session: {masked}</p>
+      <div className={checking ? 'status on' : 'status'}>
+        <Icon name={checking ? 'check' : 'safe'} />
+        <p>
+          <b>
+            {checking
+              ? 'Pastes are checked on this page.'
+              : 'Not protected on this page.'}
+          </b>
+          <span>Masked this session: {masked}</span>
+        </p>
+      </div>
       {onSite && (
         <button
           type="button"
@@ -112,7 +116,7 @@ function Popup() {
         Put real values back
       </button>
       <p role="status">{said}</p>
-      <p>Dragged text and attached files are not checked.</p>
+      <p className="small">Dragged text and attached files are not checked.</p>
       <button
         type="button"
         className="btn btn-quiet btn-sm"
