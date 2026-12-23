@@ -85,10 +85,12 @@ struct ShelfExporter {
   func numbered(_ set: ShotSet, stamps: Bool) throws -> [URL] {
     let folder = try folder()
     return try set.shots.enumerated().map { index, shot in
-      let extensionName = stamps ? "png" : shot.file.pathExtension.lowercased()
+      // A number can only be drawn on a picture; other files are copied as they are.
+      let mark = stamps && DroppedFile.isPicture(shot.file)
+      let extensionName = mark ? "png" : shot.file.pathExtension.lowercased()
       let file = folder.appendingPathComponent(
         ShelfRules.fileName(set.name, index, extensionName))
-      if stamps {
+      if mark {
         let image = try image(shot)
         try write(draw([image], on: page(for: image), stamps: true, firstNumber: index + 1), to: file)
       } else {
@@ -99,23 +101,25 @@ struct ShelfExporter {
   }
 
   private func joined(
-    _ set: ShotSet, stamps: Bool, layout: ([CGSize]) -> [ShelfRules.Page]
+    _ set: ShotSet, stamps: Bool, shape: String, layout: ([CGSize]) -> [ShelfRules.Page]
   ) throws -> [URL] {
     let images = try set.shots.map(image)
     let folder = try folder()
-    return try layout(images.map(size)).enumerated().map { index, page in
-      let file = folder.appendingPathComponent(ShelfRules.fileName(set.name, index, "png"))
+    let pages = layout(images.map(size))
+    return try pages.enumerated().map { index, page in
+      let file = folder.appendingPathComponent(
+        ShelfRules.joinedName(set.name, shape, index, of: pages.count))
       try write(draw(images, on: page, stamps: stamps), to: file)
       return file
     }
   }
 
   func tall(_ set: ShotSet, stamps: Bool) throws -> [URL] {
-    try joined(set, stamps: stamps) { ShelfRules.tall($0) }
+    try joined(set, stamps: stamps, shape: "tall") { ShelfRules.tall($0) }
   }
 
   func grid(_ set: ShotSet, stamps: Bool) throws -> [URL] {
-    try joined(set, stamps: stamps) { ShelfRules.grid($0) }
+    try joined(set, stamps: stamps, shape: "grid") { ShelfRules.grid($0) }
   }
 
   private func whole(_ set: ShotSet, _ extensionName: String) throws -> URL {
@@ -125,7 +129,9 @@ struct ShelfExporter {
   }
 
   func files(_ set: ShotSet, as format: ExportFormat, stamps: Bool) async throws -> [URL] {
-    switch format {
+    // A set holding other files is sent as the files themselves.
+    let joins = format == .tall || format == .grid || format == .pdf
+    return switch joins && !set.allPictures ? .files : format {
     case .files: try numbered(set, stamps: stamps)
     case .tall: try tall(set, stamps: stamps)
     case .grid: try grid(set, stamps: stamps)

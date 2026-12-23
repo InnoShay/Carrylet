@@ -74,7 +74,53 @@ function taskItem(blocks: Block[]): Item {
   };
 }
 
+const PIECE = 100_000;
+// What the parser counts as blank; other kinds of space are ordinary characters to it.
+const SPACES = /^[ \t]*$/;
+// A code fence that is indented or inside a list or quote can end with its container, and a
+// link definition (anything holding "]:") may be used anywhere. Such text is read in one go.
+const KEEP_WHOLE = /^(?=[ \t\-*+>0-9])[ \t\-*+>0-9.)]{1,40}(?:```|~~~)|\]:/m;
+
+/**
+ * Cuts a long text before a heading or a plain paragraph that follows a blank line, where
+ * no list, quote or table can still be open. Each part's tokens can then be thrown away
+ * before the next part is read.
+ */
+export function pieces(input: string, size = PIECE): string[] {
+  const markdown = input.includes('\r') ? input.replace(/\r\n?/g, '\n') : input;
+  if (markdown.length <= size || KEEP_WHOLE.test(markdown)) return [markdown];
+  const found: string[] = [];
+  let from = 0;
+  let fence = '';
+  let blank = false;
+  for (let at = 0; at < markdown.length; ) {
+    const end = markdown.indexOf('\n', at);
+    const next = end < 0 ? markdown.length : end + 1;
+    const line = markdown.slice(at, end < 0 ? markdown.length : end);
+    const [, mark = '', rest = ''] = /^(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (fence) {
+      if (mark.startsWith(fence) && SPACES.test(rest)) fence = '';
+    } else if (mark && !(mark.startsWith('`') && rest.includes('`'))) {
+      fence = mark;
+    } else if (blank && at - from >= size && /^(?:#{1,6}[ \t]|\p{L})/u.test(line)) {
+      found.push(markdown.slice(from, at));
+      from = at;
+    }
+    blank = !fence && SPACES.test(line);
+    at = next;
+  }
+  found.push(markdown.slice(from));
+  return found;
+}
+
 export function fromMarkdown(markdown: string): Block[] {
+  const all: Block[] = [];
+  for (const piece of pieces(markdown))
+    for (const block of parsePiece(piece)) all.push(block);
+  return all;
+}
+
+function parsePiece(markdown: string): Block[] {
   const tokens = parser.parse(markdown, {});
   let at = 0;
 

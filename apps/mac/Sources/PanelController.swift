@@ -65,6 +65,8 @@ final class PanelController {
   private var picked: [PickedFile] = []
   private var jobOrder = FileJob.allCases
   private var switchedOff: Set<String> = []
+  private var place = PanelScreen.pointer
+  private var belowMenuBar = false
 
   var onOpenTool: (Tool, String?, NSScreen?) -> Void = { _, _, _ in }
   var onSettings: () -> Void = {}
@@ -161,6 +163,9 @@ final class PanelController {
     hover.hoverOpens = settings.hoverOpens
     jobOrder = settings.jobOrder
     switchedOff = settings.switchedOff
+    place = settings.panelScreen
+    belowMenuBar = settings.panelBelowMenuBar
+    position()
   }
 
   /// Keeps the panel's view of the shelf up to date.
@@ -168,6 +173,12 @@ final class PanelController {
     model.recent = recent
     model.collected = collected
     position()
+  }
+
+  func show(working: [JobQueue.Job]) {
+    let resized = working.isEmpty != model.working.isEmpty
+    model.working = working
+    if resized { position() }
   }
 
   func toggle() {
@@ -217,7 +228,8 @@ final class PanelController {
     if !dragging {
       dragging = true
       picked = files.map { PickedFile($0) }
-      model.dragTiles = PanelTile.tiles(for: picked, order: jobOrder)
+      model.dragTiles = PanelTile.tiles(
+        for: picked, order: jobOrder, python: Addon.bundledPython != nil)
       model.dragTitle = model.dragTiles.isEmpty ? "We can't read this kind of file yet" : "Drop on a tile"
       model.selected = -1
       send(.dragIn)
@@ -242,7 +254,7 @@ final class PanelController {
       showChoices(
         Array(
           FileAction.offers(job, for: picked, switchedOff: switchedOff)
-            .filter { $0.engine != .pandoc }.prefix(5)))
+            .filter { $0.engine != .pandoc && $0.engine != .python }.prefix(5)))
     }
   }
 
@@ -333,21 +345,27 @@ final class PanelController {
     position()
   }
 
-  /// On the screen the pointer is on.
+  /// On the screen the person chose.
   private func position() {
     let pointer = NSEvent.mouseLocation
-    let screen =
-      NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.screens.first
+    let under =
+      place == .pointer ? NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } : nil
+    // The first screen is the one with the menu bar.
+    let screen = under ?? NSScreen.screens.first
     guard let screen else { return }
-    let shape = ScreenShape(
+    var shape = ScreenShape(
       frame: screen.frame, safeTop: screen.safeAreaInsets.top,
       leftOfNotch: screen.auxiliaryTopLeftArea?.width ?? 0,
       rightOfNotch: screen.auxiliaryTopRightArea?.width ?? 0)
+    if belowMenuBar {
+      shape = shape.below(menuBar: screen.frame.maxY - screen.visibleFrame.maxY)
+    }
     model.safeTop = shape.safeTop
     model.hasNotch = shape.hasNotch
     window.setFrame(
       PanelLayout.frame(
-        model.state, on: shape, collecting: model.collected != nil, choosing: !model.choices.isEmpty),
+        model.state, on: shape, collecting: model.collected != nil, choosing: !model.choices.isEmpty,
+        working: !model.working.isEmpty),
       display: true)
   }
 }

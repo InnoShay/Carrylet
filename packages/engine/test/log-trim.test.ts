@@ -194,3 +194,77 @@ describe('a log in no known shape', () => {
     }
   });
 });
+
+describe('logs from several processes', () => {
+  const mixed = Array.from({ length: 60 }, (_, i) => [
+    `web_1  | 10:00:${String(i).padStart(2, '0')} GET /health 200`,
+    `db_1   | 10:00:${String(i).padStart(2, '0')} checkpoint complete`,
+  ]).flat();
+  mixed.splice(
+    60,
+    0,
+    'web_1  | TypeError: boom',
+    'db_1   | 10:00:30 checkpoint starting',
+    'web_1  |     at getUser (/app/src/users.js:14:22)',
+    'web_1  |     at Layer.handle (/app/node_modules/express/layer.js:9:5)',
+    'web_1  |     at Route.run (/app/node_modules/express/route.js:3:1)',
+  );
+
+  it('keeps each process together, under its name', () => {
+    const { text } = trim(mixed.join('\n'));
+    const web = text.indexOf('\n[web_1]\n');
+    const db = text.indexOf('\n[db_1]\n');
+    expect(web).toBeGreaterThan(0);
+    expect(db).toBeGreaterThan(web);
+    // The stack is whole although another process wrote in the middle of it.
+    expect(text).toContain(
+      'TypeError: boom\n    at getUser (/app/src/users.js:14:22)\n[2 library frames folded]',
+    );
+    expect(text.slice(web, db)).not.toContain('checkpoint');
+  });
+
+  it('points each fold at where it began in the pasted log', () => {
+    const input = mixed.join('\n');
+    for (const change of trim(input).changes)
+      expect(input.split('\n')[(change.line ?? 0) - 1]).toContain(
+        change.before.split('\n')[0],
+      );
+  });
+
+  it('does not take levels or table cells for process names', () => {
+    const level = (i: number) => `INFO     | app.worker:run - step ${i}`;
+    const loguru = Array.from({ length: 200 }, (_, i) => level(i));
+    loguru.splice(100, 0, 'ERROR    | app.db:connect - connection refused');
+    loguru.push('DEBUG    | app.db:close - done');
+    const out = trim(loguru.join('\n'));
+    expect(out.stats.errors).toBe(1);
+    expect(out.text).not.toContain('\n[INFO]\n');
+
+    for (const [a, b] of [
+      ['GET  | /users | 200', 'POST | /users | 500'],
+      ['alice | 3 | ok', 'bob   | 4 | ok'],
+    ]) {
+      const rows = Array.from({ length: 60 }, (_, i) => (i % 2 ? a : b));
+      expect(trim(rows.join('\n')).text).not.toMatch(/\n\[(GET|POST|alice|bob)\]\n/);
+    }
+  });
+
+  it('still groups when a banner comes first', () => {
+    const { text } = trim(['Attaching to db-1, web-1', ...mixed].join('\n'));
+    expect(text).toContain('Attaching to db-1, web-1\n[web_1]\n');
+  });
+
+  it('lists an error once when several processes report it', () => {
+    const both = mixed.concat(
+      'web_1  | Error: ECONNREFUSED db:5432',
+      'db_1   | Error: ECONNREFUSED db:5432',
+    );
+    const { warnings } = trim(both.join('\n'));
+    expect(new Set(warnings).size).toBe(warnings.length);
+  });
+
+  it('leaves levels in brackets and ordinary pipes alone', () => {
+    const levels = Array.from({ length: 60 }, (_, i) => `[INFO] step ${i} | ok`);
+    expect(trim(levels.join('\n')).text).not.toContain('\n[INFO]\n');
+  });
+});

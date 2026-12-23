@@ -42,6 +42,9 @@ private func temporaryFolder() throws -> URL {
   #expect(BridgeRequest(["type": "incoming"]) == .incoming)
   #expect(
     BridgeRequest(["type": "writeClipboard", "text": "a"]) == .writeClipboard(text: "a", html: nil))
+  #expect(
+    BridgeRequest(["type": "writeClipboard", "text": "a", "aside": true])
+      == .writeClipboard(text: "a", html: nil, aside: true))
   let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1])
   #expect(
     BridgeRequest(["type": "writeImage", "png": png.base64EncodedString()])
@@ -152,4 +155,152 @@ private func temporaryFolder() throws -> URL {
   #expect(!beside.isBeside([a, b]))
   #expect(!JobOutput(files: [URL(filePath: "/Downloads/a.webp")]).isBeside([a]))
   #expect(!JobOutput().isBeside([a]))
+}
+
+@Test func documentsCanGoOnTheShelfToo() {
+  func tiles(_ names: [String]) -> [PanelTile] {
+    PanelTile.tiles(for: names.map { PickedFile(URL(filePath: "/nowhere/\($0)")) })
+  }
+  #expect(tiles(["a.pdf"]).last == .shelf)
+  #expect(tiles(["a.json"]).last == .shelf)
+  #expect(tiles(["a.zip"]) == [.unzip, .job(.lock)])
+}
+
+@Test func onlySetsOfPicturesCanBeJoined() {
+  var set = ShotSet(name: "Mix")
+  set.shots = [Shot(file: URL(filePath: "/a.png"))]
+  #expect(set.allPictures)
+  set.shots.append(Shot(file: URL(filePath: "/b.pdf")))
+  #expect(!set.allPictures)
+}
+
+@Test func pastesOnlyWhenAskedAllowedAndSomewhereElse() {
+  func paste(_ on: Bool, _ trusted: Bool, _ front: String?) -> Bool {
+    PasteForMe.shouldPaste(enabled: on, trusted: trusted, front: front, own: "app.carrylet")
+  }
+  #expect(paste(true, true, "com.apple.Notes"))
+  #expect(!paste(false, true, "com.apple.Notes"))
+  #expect(!paste(true, false, "com.apple.Notes"))
+  #expect(!paste(true, true, "app.carrylet"))
+  #expect(!paste(true, true, nil))
+}
+
+@Test func keepsThePanelPlaceAndPasteChoices() throws {
+  #expect(!AppSettings().pasteForMe)
+  var settings = AppSettings()
+  settings.pasteForMe = true
+  settings.panelScreen = .main
+  settings.panelBelowMenuBar = true
+  let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+  #expect(back == settings)
+  let odd = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"panelScreen":"moon"}"#.utf8))
+  #expect(odd.panelScreen == .pointer)
+}
+
+@Test func thePanelCanHangBelowTheMenuBar() {
+  let screen = ScreenShape(
+    frame: CGRect(x: 0, y: 0, width: 1512, height: 982), safeTop: 32, leftOfNotch: 660,
+    rightOfNotch: 660)
+  let below = screen.below(menuBar: 37)
+  #expect(!below.hasNotch)
+  #expect(PanelLayout.frame(.open, on: below).maxY == 945)
+}
+
+@Test func thePythonPackIsOfferedOnlyWhenARealHashIsBuiltIn() {
+  #expect(Addon.python(appVersion: "1.2.0", sha256: "") == nil)
+  #expect(Addon.python(appVersion: "1.2.0", sha256: "abc") == nil)
+  let addon = Addon.python(appVersion: "1.2.0", sha256: String(repeating: "a", count: 64))
+  #expect(addon?.address.absoluteString.contains("/download/v1.2.0/carrylet-python-") == true)
+  #expect(addon?.program == "python3")
+}
+
+@Test func pythonConversionsStayHiddenWithoutThePack() {
+  let files = ["a.pptx"].map { PickedFile(URL(filePath: "/nowhere/\($0)")) }
+  let words = ["a.docx", "b.docx"].map { PickedFile(URL(filePath: "/nowhere/\($0)")) }
+  #expect(!FileAction.offers(.convert, for: files).contains { $0.engine == .python })
+  #expect(FileAction.offers(.convert, for: files, python: true).map(\.id).contains("markitdown-md"))
+  #expect(FileAction.offers(.merge, for: words, python: true).map(\.id).contains("merge-docx"))
+}
+
+@Test func pythonJobsRunThePackWithNoNetworkAndKeepTheResult() async throws {
+  let folder = try temporaryFolder()
+  let stand = folder.appendingPathComponent("python3")
+  // A stand-in that writes the last argument's file, as the real module does with -o.
+  try Data("#!/bin/sh\nwhile [ $# -gt 1 ]; do [ \"$1\" = -o ] && echo made > \"$2\"; shift; done\n".utf8)
+    .write(to: stand)
+  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stand.path)
+  let slides = folder.appendingPathComponent("talk.pptx")
+  try Data("x".utf8).write(to: slides)
+  let action = try #require(FileAction.all.first { $0.id == "markitdown-md" })
+  let output = try await NativeRunner().run(
+    JobRequest(action: action, files: [PickedFile(slides)], python: stand)) { _ in }
+  #expect(output.files.map(\.lastPathComponent) == ["talk.md"])
+}
+
+@Test func aFileWithNoExtensionGetsNoTrailingDot() {
+  #expect(ShelfRules.fileName("Login bug", 0, "") == "login-bug-01")
+}
+
+@Test func thePanelOffersWhatThePythonPackCanDo() {
+  func tiles(_ names: [String], _ python: Bool) -> [PanelTile] {
+    PanelTile.tiles(for: names.map { PickedFile(URL(filePath: "/nowhere/\($0)")) }, python: python)
+  }
+  #expect(tiles(["a.pptx"], true).contains(.job(.convert)))
+  #expect(!tiles(["a.pptx"], false).contains(.job(.convert)))
+  #expect(tiles(["a.docx", "b.docx"], true).contains(.job(.merge)))
+}
+
+@Test func findsTheKeyThatTypesVInTheLayoutInUse() {
+  #expect(PasteKey.code(layout: "com.apple.keylayout.US") == 9)
+  #expect(PasteKey.code(layout: "com.apple.keylayout.Dvorak") == 47)
+}
+
+@Test @MainActor func theQueueSaysWhatIsStillBeingDone() async throws {
+  let queue = JobQueue()
+  var seen: [Int] = []
+  queue.onChange = { seen.append(queue.active.count) }
+  let id = queue.add("a") { _ in
+    try await Task.sleep(for: .seconds(30))
+    return JobOutput()
+  }
+  #expect(queue.active.map(\.id) == [id])
+  queue.cancel(id)
+  while queue.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+  #expect(seen.first == 1)
+  #expect(seen.last == 0)
+}
+
+@Test func thePanelWidensAndGrowsWhileWorking() {
+  let screen = ScreenShape(frame: CGRect(x: 0, y: 0, width: 1440, height: 900))
+  #expect(PanelLayout.size(.closed, on: screen, working: true) == PanelLayout.collecting)
+  #expect(
+    PanelLayout.size(.open, on: screen, working: true).height
+      == PanelLayout.open.height + PanelLayout.workingHeight)
+}
+
+@Test func aSoundFileIsNotOfferedItsOwnFormat() {
+  func ids(_ name: String) -> [String] {
+    FileAction.offers(.convert, for: [PickedFile(URL(filePath: "/tmp/\(name)"))]).map(\.id)
+  }
+  #expect(!ids("tone.WAV").contains("mac-wav"))
+  #expect(ids("tone.wav").contains("mac-m4a"))
+  #expect(!ids("song.m4a").contains("mac-m4a"))
+  #expect(!ids("take.aif").contains("mac-aiff"))
+  #expect(!ids("clip.mov").contains("mac-mov"))
+}
+
+@Test func shrinkingComesBeforeZip() {
+  let photo = [PickedFile(URL(filePath: "/tmp/photo.jpg"))]
+  #expect(FileAction.offers(.compress, for: photo).map(\.id) == ["mac-shrink-picture", "mac-zip"])
+}
+
+@Test func webpAvifAndBmpArePicturesToo() {
+  for name in ["a.webp", "a.AVIF", "a.bmp"] {
+    #expect(DroppedFile.isPicture(URL(filePath: "/tmp/\(name)")))
+  }
+}
+
+@Test func joinedPicturesSayHowTheyWereJoined() {
+  #expect(ShelfRules.joinedName("Login bug", "tall", 0, of: 1) == "login-bug-tall.png")
+  #expect(ShelfRules.joinedName("Login bug", "grid", 1, of: 2) == "login-bug-grid-02.png")
 }

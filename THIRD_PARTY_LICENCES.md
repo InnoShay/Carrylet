@@ -75,9 +75,59 @@ Written by `pnpm run licences`.
 | yaml | 2.9.1 | ISC | https://eemeli.org/yaml/ |
 | zod | 4.6.7 | MIT | https://zod.dev |
 
-`@mediabunny/mp3-encoder` contains the LAME MP3 encoder (LGPL, https://lame.sourceforge.io),
-shipped as a separate file that loads only when an MP3 is made.
+`@mediabunny/mp3-encoder` contains the LAME 3.100 MP3 encoder (LGPL, https://lame.sourceforge.io),
+shipped as a separate file that loads only when an MP3 is made. Licence text:
+https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html. Source of LAME:
+https://sourceforge.net/projects/lame/files/lame/3.100/. How it is built, so it can be rebuilt
+and swapped: https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder
 
 ## Mac app
 
 Sparkle 2.10.1 (MIT, https://github.com/sparkle-project/Sparkle) installs updates.
+
+## Mac Python add-on
+
+Downloaded only if you ask for it. It holds these. Python
+is the build from https://github.com/astral-sh/python-build-standalone, which leaves out the GPL
+libraries and also contains C libraries under their own licences.
+
+| Part | Licence |
+|---|---|
+| Python (CPython) | PSF-2.0 |
+| babel | BSD-3-Clause |
+| beautifulsoup4 | MIT |
+| certifi | MPL-2.0 |
+| charset-normalizer | MIT |
+| click | BSD-3-Clause |
+| cobble | BSD-2-Clause |
+| coloredlogs | MIT |
+| defusedxml | PSF-2.0 |
+| docxcompose | MIT |
+| et_xmlfile | MIT |
+| flatbuffers | Apache-2.0 |
+| humanfriendly | MIT |
+| idna | BSD-3-Clause |
+| lxml | BSD-3-Clause |
+| magika | Apache-2.0 |
+| mammoth | BSD-2-Clause |
+| markdownify | MIT |
+| markitdown | MIT |
+| mpmath | BSD-3-Clause |
+| numpy | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
+| onnxruntime | MIT |
+| openpyxl | MIT |
+| packaging | Apache-2.0 OR BSD-2-Clause |
+| pandas | BSD-3-Clause |
+| pillow | MIT-CMU |
+| pip | MIT |
+| protobuf | BSD-3-Clause |
+| python-dateutil | BSD-3-Clause |
+| python-docx | MIT |
+| python-pptx | MIT |
+| requests | Apache-2.0 |
+| soupsieve | MIT |
+| sympy | BSD-3-Clause |
+| typing_extensions | PSF-2.0 |
+| tzdata | Apache-2.0 |
+| urllib3 | MIT |
+| xlsxwriter | BSD-2-Clause |

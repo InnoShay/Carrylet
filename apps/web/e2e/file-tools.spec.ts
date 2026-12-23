@@ -77,6 +77,8 @@ async function open(page: Page, ...files: Given[]) {
 
 const todo = (page: Page) => page.getByRole('region', { name: 'What to do' });
 
+const results = (page: Page) => page.getByRole('region', { name: 'Results' });
+
 async function choose(page: Page, job: string, choice?: RegExp) {
   await todo(page).getByRole('radio', { name: job, exact: true }).check();
   if (choice) await todo(page).getByRole('radio', { name: choice }).check();
@@ -84,7 +86,7 @@ async function choose(page: Page, job: string, choice?: RegExp) {
 
 /** Presses Start and hands back the named result. */
 async function result(page: Page, name: string): Promise<Buffer> {
-  const button = todo(page).getByRole('button', {
+  const button = results(page).getByRole('button', {
     name: `Download ${name}`,
     exact: true,
   });
@@ -107,7 +109,7 @@ test('turns a picture into JPG, WebP and PDF', async ({ page, browserName }) => 
   await start(page);
   // Headless Firefox saves a WebP and then opens it itself, which hides the download.
   if (browserName === 'firefox') {
-    await expect(todo(page)).toContainText('photo.webp');
+    await expect(results(page)).toContainText('photo.webp');
   } else {
     expect((await result(page, 'photo.webp')).subarray(8, 12).toString()).toBe('WEBP');
   }
@@ -184,7 +186,7 @@ test('locks a zip and opens it again to the same bytes', async ({ page }) => {
   await choose(page, 'Unlock');
   await page.getByLabel('Password', { exact: true }).fill('not the password');
   await start(page);
-  await expect(todo(page)).toContainText('That password is not right.');
+  await expect(results(page)).toContainText('That password is not right.');
   // Firefox writes its own note about the stream that stopped, which is expected.
   seen.problems.length = 0;
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -222,8 +224,10 @@ test('never hands back a bigger file, and one bad file does not stop the rest', 
   );
   await choose(page, 'Compress', /^Smallest PDF/);
   await start(page);
-  await expect(todo(page)).toContainText('Your file is unchanged.', { timeout: 60_000 });
-  await expect(todo(page)).toContainText('broken.pdf: This PDF could not be read.');
+  await expect(results(page)).toContainText('Your file is unchanged.', {
+    timeout: 60_000,
+  });
+  await expect(results(page)).toContainText('broken.pdf: This PDF could not be read.');
 });
 
 test('turns a WAV tone into MP3', async ({ page, browserName }) => {

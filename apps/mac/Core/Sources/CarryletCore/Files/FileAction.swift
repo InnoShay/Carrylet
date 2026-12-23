@@ -22,7 +22,7 @@ public struct FileAction: Identifiable, Hashable, Sendable {
 
   /// Who does the work: macOS, the shared web code, or an extra program.
   public enum Engine: String, Sendable {
-    case native, web, pandoc, office
+    case native, web, pandoc, office, python
   }
 
   public let id: String
@@ -59,6 +59,10 @@ public struct FileAction: Identifiable, Hashable, Sendable {
   private func takes(_ files: [PickedFile]) -> Bool {
     guard !files.isEmpty, files.allSatisfy({ accepts.contains($0.kind) }) else { return false }
     if let together, files.count < together { return false }
+    // A file is not offered the format it is already in.
+    if job == .convert, files.allSatisfy({ Self.format(of: $0) == id.split(separator: "-").last.map(String.init) }) {
+      return false
+    }
     // The web code reads files, not folders.
     if engine == .web, files.contains(where: \.isFolder) { return false }
     if job == .unlock {
@@ -78,11 +82,17 @@ public struct FileAction: Identifiable, Hashable, Sendable {
     return true
   }
 
+  private static func format(of file: PickedFile) -> String {
+    let name = file.url.pathExtension.lowercased()
+    return name == "aif" ? "aiff" : name
+  }
+
   public static func offers(
-    _ job: FileJob, for files: [PickedFile], switchedOff: Set<String> = [], office: Bool = false
+    _ job: FileJob, for files: [PickedFile], switchedOff: Set<String> = [], office: Bool = false,
+    python: Bool = false
   ) -> [FileAction] {
     all.filter {
-      $0.job == job && !switchedOff.contains($0.id) && (office || $0.engine != .office)
+      $0.job == job && !switchedOff.contains($0.id) && (office || $0.engine != .office) && (python || $0.engine != .python)
         && $0.takes(files)
     }
   }

@@ -1,9 +1,10 @@
 import { count } from './counting.ts';
 import { inMacApp, macRead, macWrite, macWriteImage } from './native.ts';
-export async function copy(text: string, html?: string): Promise<boolean> {
+/** `aside` marks a copy of something other than the result, which is never pasted for you. */
+export async function copy(text: string, html?: string, aside = false): Promise<boolean> {
   try {
     if (inMacApp()) {
-      if (!(await macWrite(text, html))) return false;
+      if (!(await macWrite(text, html, aside))) return false;
     } else if (html !== undefined && 'ClipboardItem' in window) {
       await navigator.clipboard.write([
         new ClipboardItem({

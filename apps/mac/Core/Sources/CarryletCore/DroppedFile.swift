@@ -8,7 +8,9 @@ public enum DroppedFile {
     case tooBig, notText
   }
 
-  private static let pictures: Set<String> = ["png", "jpg", "jpeg", "heic", "tiff", "gif"]
+  private static let pictures: Set<String> = [
+    "png", "jpg", "jpeg", "heic", "tiff", "gif", "webp", "avif", "bmp",
+  ]
 
   /// Pictures go to the shelf.
   public static func isPicture(_ file: URL) -> Bool {

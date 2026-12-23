@@ -45,17 +45,20 @@ public struct JobRequest: Sendable {
   public var password: String
   /// Where results go; beside the first file when nil.
   public var folder: URL?
+  /// The Python add-on's program, for the conversions that need it.
+  public var python: URL?
   public var pandoc: URL?
 
   public init(
     action: FileAction, files: [PickedFile], level: Level = .balanced, password: String = "",
-    folder: URL? = nil, pandoc: URL? = nil
+    folder: URL? = nil, pandoc: URL? = nil, python: URL? = nil
   ) {
     self.action = action
     self.files = files
     self.level = level
     self.password = password
     self.folder = folder
+    self.python = python
     self.pandoc = pandoc
   }
 }
@@ -145,6 +148,11 @@ public struct NativeRunner: Sendable {
         files, password: request.password, name: URL(filePath: name).deletingPathExtension().lastPathComponent,
         to: out)
       return (out, name, nil)
+    case "merge-docx":
+      guard let python = request.python else { throw FileFailure("This needs the Python add-on.") }
+      let out = work.appending(path: "out.docx")
+      try await Documents.joinWord(python, files, to: out)
+      return (out, "joined.docx", nil)
     case "mac-merge-pdf":
       let out = work.appending(path: "out.pdf")
       let pages = try Pdfs.merge(files, to: out)
@@ -221,6 +229,11 @@ public struct NativeRunner: Sendable {
       let made = out(extension_)
       try await Documents.pandoc(pandoc, source, to: made)
       try keep(made, extension_)
+    case "markitdown-md":
+      guard let python = request.python else { throw FileFailure("This needs the Python add-on.") }
+      let made = out("md")
+      try await Documents.markdown(python, source, to: made)
+      try keep(made, "md")
     case "office-pdf":
       guard let office = Documents.office else { throw FileFailure("This needs LibreOffice.") }
       try keep(try await Documents.officePdf(office, source, into: work), "pdf")

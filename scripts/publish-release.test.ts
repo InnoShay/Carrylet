@@ -54,6 +54,8 @@ const BUILT = {
   'carrylet-chrome.zip': 'zip',
   'carrylet-firefox.zip': 'zip',
   'release.json': '{}',
+  'carrylet-python-arm64.zip': 'zip',
+  'carrylet-python-x86_64.zip': 'zip',
 };
 
 describe('publish-release', () => {

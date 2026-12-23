@@ -22,6 +22,19 @@ struct SettingsView: View {
         LabeledContent("Open the panel") {
           ShortcutRecorder(shortcut: binding(\.openShortcut))
         }
+        Picker("Show on", selection: binding(\.panelScreen)) {
+          Text("The screen with the pointer").tag(PanelScreen.pointer)
+          Text("The main screen").tag(PanelScreen.main)
+        }
+        Toggle("Hang below the menu bar", isOn: binding(\.panelBelowMenuBar))
+        Toggle(
+          "Paste for me",
+          isOn: Binding(get: { model.settings.pasteForMe }, set: { model.setPasteForMe($0) }))
+        Text(
+          "After you press Copy in a tool window, Carrylet closes it and pastes into the app you were in. "
+            + "macOS asks you to allow this under Accessibility."
+        )
+        .font(.caption).foregroundStyle(.secondary)
         Text("VoiceOver also uses Control and Option. Choose other keys if you use it.")
           .font(.caption).foregroundStyle(.secondary)
       }
@@ -167,6 +180,15 @@ private struct FileToolSettings: View {
       LabeledContent("Conversions") {
         Button("Choose which show…") { listing = true }
       }
+      if let python = Addon.bundledPython {
+        LabeledContent("Python add-on (slides, sheets, joining Word)") {
+          if python.installed(in: model.addons) != nil {
+            Button("Remove") { model.removeAddon(python) }
+          } else {
+            Text("Downloaded when first needed")
+          }
+        }
+      }
       if let pandoc = Addon.pandoc {
         LabeledContent("Document add-on (Pandoc \(pandoc.version))") {
           if model.hasPandoc {
@@ -187,7 +209,10 @@ private struct ConversionList: View {
   @Environment(\.dismiss) private var dismiss
 
   private var shown: [FileAction] {
-    FileAction.all.filter { search.isEmpty || $0.longTitle.localizedCaseInsensitiveContains(search) }
+    FileAction.all.filter {
+      ($0.engine != .python || Addon.bundledPython != nil)
+        && (search.isEmpty || $0.longTitle.localizedCaseInsensitiveContains(search))
+    }
   }
 
   var body: some View {
@@ -207,7 +232,8 @@ private struct ConversionList: View {
           Text(
             action.label.rawValue
               + (action.engine == .pandoc ? " · needs the document add-on" : "")
-              + (action.engine == .office ? " · needs LibreOffice" : ""))
+              + (action.engine == .office ? " · needs LibreOffice" : "")
+              + (action.engine == .python ? " · needs the Python add-on" : ""))
         }
       }
       HStack {

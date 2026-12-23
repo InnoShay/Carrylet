@@ -18,6 +18,8 @@ settings:
     CODE_SIGN_STYLE: Manual
     # Set by the release script. Empty means this build cannot be updated.
     SPARKLE_PUBLIC_ED_KEY: ""
+    CARRYLET_PYTHON_ARM: ""
+    CARRYLET_PYTHON_INTEL: ""
     PUBLIC_SITE_URL: "https://carrylet.luckyjournals.workers.dev"
     DEAD_CODE_STRIPPING: YES
 targets:
@@ -43,6 +45,8 @@ targets:
         LSUIElement: true
         CarryletSite: $(PUBLIC_SITE_URL)
         SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        CarryletPythonArm: $(CARRYLET_PYTHON_ARM)
+        CarryletPythonIntel: $(CARRYLET_PYTHON_INTEL)
         SUFeedURL: https://github.com/InnoShay/Carrylet/releases/latest/download/appcast.xml
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400

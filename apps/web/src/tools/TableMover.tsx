@@ -5,7 +5,7 @@ import {
   swapRowsAndColumns,
   unevenRows,
 } from '@carrylet/engine/table-shape';
-import { neutralise, writeTable } from '@carrylet/engine/table-write';
+import { isDate, neutralise, writeTable } from '@carrylet/engine/table-write';
 import { Toggle } from '@carrylet/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { download } from '../clipboard.ts';
@@ -42,6 +42,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
   const [separator, setSeparator] = useState(0);
   const [headings, setHeadings] = useState(true);
   const [which, setWhich] = useState(0);
+  const [dates, setDates] = useState(false);
   // The grid as the person has changed it, and what it was before.
   const [rows, setRows] = useState<string[][]>([]);
   const [past, setPast] = useState<string[][][]>([]);
@@ -91,7 +92,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
         onNotice,
         grid.current,
         writeTable(rows, 'tsv', headings),
-        writeTable(rows, 'html', headings),
+        writeTable(rows, 'html', headings, { dates }),
       );
     } else await copyOrSelect(onNotice, grid.current, writeTable(rows, format, headings));
   };
@@ -108,6 +109,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
     ...(guarded > 0 ? [words.guarded(guarded)] : []),
     ...(ready ? [words.excel] : []),
   ];
+  const dated = useMemo(() => rows.some((row) => row.some(isDate)), [rows]);
   const head = headings ? rows[0] : undefined;
   // The headings are shown once, at the top of their columns.
   const first = headings ? 1 : 0;
@@ -130,6 +132,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
           </select>
         </label>
         <Toggle label={words.headings} checked={headings} onChange={setHeadings} />
+        {dated && <Toggle label={words.dates} checked={dates} onChange={setDates} />}
         {tables && tables.length > 1 && (
           <label className="field">
             {words.table}

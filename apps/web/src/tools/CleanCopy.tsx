@@ -206,7 +206,9 @@ export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
                   className="btn btn-glass btn-sm"
                   onClick={async () => {
                     onNotice(
-                      (await copy(source.text)) ? strings.copied : strings.copyByHand,
+                      (await copy(source.text, undefined, true))
+                        ? strings.copied
+                        : strings.copyByHand,
                     );
                   }}
                 >

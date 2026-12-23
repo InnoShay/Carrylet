@@ -11,6 +11,8 @@ const PAGES = [
   '/settings',
   '/fix-broken-json',
   '/hide-api-keys-before-pasting',
+  '/merge-pdf-without-uploading',
+  '/lock-a-pdf-with-password',
 ];
 
 test('every page holds its words before any code runs', async ({ request }) => {
@@ -22,6 +24,8 @@ test('every page holds its words before any code runs', async ({ request }) => {
   expect(howTo).toContain('<title>Fix broken JSON · Carrylet</title>');
   expect(await (await request.get('/sitemap.xml')).text()).toContain('/safe-paste</loc>');
   expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap:');
+  for (const path of ['/merge-pdf-without-uploading', '/lock-a-pdf-with-password'])
+    expect(await (await request.get(path)).text()).toContain('without uploading');
   const manifest = await (await request.get('/manifest.webmanifest')).json();
   for (const icon of manifest.icons)
     expect((await request.get(icon.src)).ok()).toBe(true);

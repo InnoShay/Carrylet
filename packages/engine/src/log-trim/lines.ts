@@ -27,6 +27,53 @@ const FRAME =
 const LIBRARY =
   /node_modules|node:internal|\bnode:\w|site-packages|dist-packages|[/\\]lib[/\\]python|<frozen |^\s*at (?:java|javax|jdk|sun|kotlin|scala|android|androidx|dalvik|org\.(?:springframework|apache|hibernate|junit)|com\.(?:sun|google|android))[./]|[/\\](?:usr[/\\]lib|System[/\\]Library)[/\\]|\b(?:CoreFoundation|UIKitCore|libdispatch|libsystem)/;
 
+// The name a tool such as Docker Compose puts before each process's lines.
+const PREFIX = /^([A-Za-z][\w.-]{0,39}) {1,20}\| ?/;
+// Words that start a line before a pipe without naming a process.
+const NOT_A_NAME =
+  /^(?:trace|debug|info|notice|success|warn|warning|error|fatal|critical|panic|get|post|put|patch|delete|head|options)$/i;
+const MOST_PROCESSES = 12;
+
+export interface Process {
+  /** Empty when the log is from one process. */
+  name: string;
+  /** Its lines, without the name in front. */
+  lines: string[];
+  /** Where each of those lines is in the log as pasted. */
+  at: number[];
+}
+
+/** The log split by process, when nearly every line says which one wrote it. */
+export function byProcess(lines: string[]): Process[] {
+  const whole = () => [{ name: '', lines, at: lines.map((_, i) => i) }];
+  const found = new Map<string, Process>();
+  // What a tool prints before any process has spoken, such as a list of them.
+  const lead: Process = { name: '', lines: [], at: [] };
+  let current = lead;
+  let named = 0;
+  let columns = 0;
+  let filled = 0;
+  for (const [i, line] of lines.entries()) {
+    const match = PREFIX.exec(line);
+    const name = match?.[1] ?? '';
+    const prefixed = match && !NOT_A_NAME.test(name);
+    if (line) filled++;
+    if (prefixed) {
+      named++;
+      // Another pipe further on means this is a row of a table.
+      if (line.includes(' | ', match[0].length)) columns++;
+      current = found.get(name) ?? { name, lines: [], at: [] };
+      found.set(name, current);
+    }
+    // A line with no name of its own carries on from the one above.
+    current.lines.push(prefixed ? line.slice(match[0].length) : line);
+    current.at.push(i);
+  }
+  const several = found.size > 1 && found.size <= MOST_PROCESSES;
+  if (!several || named < filled * 0.8 || columns > named / 2) return whole();
+  return lead.lines.length ? [lead, ...found.values()] : [...found.values()];
+}
+
 // What the common tools put on a line: times, levels, build and install words, places in scripts.
 const KNOWN = [
   /\d{1,2}:\d{2}:\d{2}|\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\b|^[VDIWEF]\//,

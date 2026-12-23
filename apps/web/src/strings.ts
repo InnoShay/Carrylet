@@ -157,6 +157,8 @@ export const whatChangedStrings = {
     sentencesRemoved: (n: number) =>
       n === 1 ? '1 sentence removed' : `${n} sentences removed`,
     valuesChanged: (n: number) => (n === 1 ? '1 value changed' : `${n} values changed`),
+    meaningsFlipped: (n: number) =>
+      n === 1 ? '1 sentence may say the opposite' : `${n} sentences may say the opposite`,
     skipped: (n: number) => (n === 1 ? '1 skipped part' : `${n} skipped parts`),
   },
   example: 'A rewrite that lost things',
@@ -234,9 +236,11 @@ export const tableStrings = {
   tab: 'Tab',
   pipe: 'Pipe',
   headings: 'First row is headings',
+  dates: 'Copy 2026-03-01 style dates as real dates',
   table: 'Table',
   tableNumber: (n: number) => `Table ${n}`,
-  size: (rows: number, columns: number) => `${rows} rows, ${columns} columns`,
+  size: (rows: number, columns: number) =>
+    `${rows} ${rows === 1 ? 'row' : 'rows'}, ${columns} ${columns === 1 ? 'column' : 'columns'}`,
   copySheet: 'Copy for Sheets or Docs',
   copyCsv: 'Copy CSV',
   copyMarkdown: 'Copy Markdown',

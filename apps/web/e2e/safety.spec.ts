@@ -189,7 +189,11 @@ test('words can be masked with the keyboard', async ({ page }) => {
 test('the menu says when nothing matches', async ({ page }) => {
   await page.goto('/safe-paste');
   await expect(input(page)).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+k');
+  // The words are on the page before its code runs, so the first press can be too early.
+  await expect(async () => {
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(page.getByRole('combobox')).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await page.getByRole('combobox').fill('zzz');
   await expect(page.getByText('Nothing matches.')).toBeVisible();
 });

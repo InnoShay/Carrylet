@@ -1,5 +1,10 @@
 import Foundation
 
+/// Which display the panel hangs from.
+public enum PanelScreen: String, Codable, CaseIterable, Sendable {
+  case pointer, main
+}
+
 public struct AppSettings: Codable, Equatable, Sendable {
   public static let currentVersion = 1
   public static let delays = 0.1...1.5
@@ -8,6 +13,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
   public var hoverOpens = true
   public var hoverDelay = 0.25
   public var showDockIcon = false
+  public var panelScreen = PanelScreen.pointer
+  /// For Macs where something else already lives at the very top.
+  public var panelBelowMenuBar = false
+  /// Needs the Accessibility permission, so it starts off.
+  public var pasteForMe = false
   public var openShortcut = Shortcut.openPanel
   public var collectShortcut = Shortcut.collect
   /// Nothing is watched until the person has chosen the folder.
@@ -36,6 +46,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     let values = try decoder.container(keyedBy: CodingKeys.self)
     hoverOpens = (try? values.decode(Bool.self, forKey: .hoverOpens)) ?? hoverOpens
     showDockIcon = (try? values.decode(Bool.self, forKey: .showDockIcon)) ?? showDockIcon
+    panelScreen = (try? values.decode(PanelScreen.self, forKey: .panelScreen)) ?? panelScreen
+    panelBelowMenuBar = (try? values.decode(Bool.self, forKey: .panelBelowMenuBar)) ?? panelBelowMenuBar
+    pasteForMe = (try? values.decode(Bool.self, forKey: .pasteForMe)) ?? pasteForMe
     let delay = (try? values.decode(Double.self, forKey: .hoverDelay)) ?? hoverDelay
     hoverDelay = min(max(delay, Self.delays.lowerBound), Self.delays.upperBound)
     if let shortcut = try? values.decode(Shortcut.self, forKey: .openShortcut), shortcut.isUsable {

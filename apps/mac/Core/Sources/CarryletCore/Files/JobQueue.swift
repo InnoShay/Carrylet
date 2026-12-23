@@ -30,7 +30,11 @@ public final class JobQueue {
     -> JobOutput
 
   public static let atOnce = 2
-  public private(set) var jobs: [Job] = []
+  public private(set) var jobs: [Job] = [] {
+    didSet { onChange() }
+  }
+  /// Told of every change, for the places that are not SwiftUI views.
+  @ObservationIgnored public var onChange: () -> Void = {}
   private var waiting: [(UUID, Work)] = []
   private var running: [UUID: Task<Void, Never>] = [:]
 
@@ -58,6 +62,9 @@ public final class JobQueue {
   }
 
   public var isBusy: Bool { jobs.contains { !$0.isFinished } }
+
+  /// What is still to be done, oldest first, so the one under way leads.
+  public var active: [Job] { jobs.filter { !$0.isFinished }.reversed() }
 
   private func set(_ id: UUID, _ state: State) {
     guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }

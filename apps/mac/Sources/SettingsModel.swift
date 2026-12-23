@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import CarryletCore
 import Observation
 import ServiceManagement
@@ -10,7 +11,7 @@ final class SettingsModel {
   private(set) var startsAtLogin = SMAppService.mainApp.status == .enabled
   var message = ""
   private let store: SettingsStore
-  private let addons: URL
+  let addons: URL
   var onChange: (AppSettings) -> Void = { _ in }
 
   init(store: SettingsStore) {
@@ -92,6 +93,14 @@ final class SettingsModel {
       message = "Removed."
     } catch {
       message = "The add-on could not be removed."
+    }
+  }
+
+  /// Turning it on asks macOS for the permission it needs, and only then.
+  func setPasteForMe(_ on: Bool) {
+    change { $0.pasteForMe = on }
+    if on && !AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) {
+      message = "Allow Carrylet under Privacy and Security, Accessibility. Until then nothing is pasted."
     }
   }
 

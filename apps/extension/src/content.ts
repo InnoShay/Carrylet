@@ -99,6 +99,10 @@ window.addEventListener(
 );
 
 chrome.runtime.onMessage.addListener((message: Message, _, reply) => {
+  if (message.kind === 'page') {
+    reply({ box: document.querySelector(site.composer) !== null });
+    return;
+  }
   if (message.kind !== 'lastReply') return;
   const all = site.reply ? document.querySelectorAll<HTMLElement>(site.reply) : [];
   reply({ text: [...all].at(-1)?.innerText ?? '' });

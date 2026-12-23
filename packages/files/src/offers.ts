@@ -17,6 +17,8 @@ export interface Picked {
   kind: Kind;
   /** A PDF or zip that asks for a password. */
   locked?: boolean;
+  /** Tells apart formats that share a kind, such as WAV and M4A. */
+  format?: string;
 }
 
 /** What this browser can encode. Anything it cannot is left out. */
@@ -32,11 +34,12 @@ const offer = (id: string, name: string, label: Label, note?: string): Offer =>
 const REDRAWN = 'Location and camera details are left out.';
 const ON_WHITE =
   'See-through parts become white. Location and camera details are left out.';
+const SHRUNK = `At Small, big photos also get fewer pixels. ${REDRAWN}`;
 const WORDS_ONLY = 'The text is kept. The layout is not.';
 
 const picture = (kind: Kind): Offer[] => [
-  ...(kind === 'png' ? [] : [offer('to-png', 'PNG', 'Good', REDRAWN)]),
-  ...(kind === 'jpg' ? [] : [offer('to-jpg', 'JPG', 'Good', ON_WHITE)]),
+  offer('to-png', 'PNG', 'Good', REDRAWN),
+  offer('to-jpg', 'JPG', 'Good', ON_WHITE),
   ...(['png', 'jpg'].includes(kind)
     ? [
         offer('to-webp', 'WebP', 'Good', REDRAWN),
@@ -120,8 +123,12 @@ function targets(kind: Kind, can: Can): Offer[] {
 /** Only what every one of the files can become. */
 function conversions(files: Picked[], can: Can): Offer[] {
   const [first, ...rest] = files.map(({ kind }) => targets(kind, can));
-  return (first ?? []).filter((one) =>
-    rest.every((list) => list.some((other) => other.id === one.id)),
+  // A format every file is already in would change nothing.
+  const done = (id: string) =>
+    files.every(({ kind, format = kind }) => id === `to-${format}`);
+  return (first ?? []).filter(
+    (one) =>
+      !done(one.id) && rest.every((list) => list.some((other) => other.id === one.id)),
   );
 }
 
@@ -130,9 +137,8 @@ const SHRINKABLE: Kind[] = ['png', 'jpg', 'webp'];
 function compressions(files: Picked[], can: Can): Offer[] {
   const all = (test: (kind: Kind) => boolean) => files.every(({ kind }) => test(kind));
   return [
-    offer('zip', 'Zip', 'Exact', 'Every byte is kept.'),
     ...(all((kind) => SHRINKABLE.includes(kind))
-      ? [offer('shrink-picture', 'Shrink pictures', 'Good', REDRAWN)]
+      ? [offer('shrink-picture', 'Shrink pictures', 'Good', SHRUNK)]
       : []),
     ...(all((kind) => kind === 'pdf')
       ? [
@@ -151,6 +157,8 @@ function compressions(files: Picked[], can: Can): Offer[] {
     ...(all((kind) => kind === 'video') && can.mp4
       ? [offer('shrink-video', 'Shrink video', 'Good', 'Saved as MP4.')]
       : []),
+    // Last, because it rarely makes photos, sound or PDFs much smaller.
+    offer('zip', 'Zip', 'Exact', 'Every byte is kept.'),
   ];
 }
 
@@ -193,19 +201,23 @@ export function offersFor(job: Job, files: Picked[], can: Can): Offer[] {
       : [];
   }
   // A locked file has to be opened before anything else can be done with it.
-  if (locked) return job === 'compress' ? compressions(files, can).slice(0, 1) : [];
+  if (locked)
+    return job === 'compress'
+      ? compressions(files, can).filter((each) => each.id === 'zip')
+      : [];
   if (job === 'convert') return conversions(files, can);
   if (job === 'compress') return compressions(files, can);
   if (job === 'merge') return merges(files);
   return [
+    // A PDF's own password opens in any reader, so it comes first.
+    ...(all((file) => file.kind === 'pdf')
+      ? [offer('lock-pdf', 'PDF password (AES-256)', 'Exact', 'Opens in any PDF reader.')]
+      : []),
     offer(
       'lock-zip',
       'Locked zip (AES-256)',
       'Exact',
       'Windows cannot open it on its own; 7-Zip and Keka can. File names stay visible.',
     ),
-    ...(all((file) => file.kind === 'pdf')
-      ? [offer('lock-pdf', 'PDF password (AES-256)', 'Exact', 'Opens in any PDF reader.')]
-      : []),
   ];
 }

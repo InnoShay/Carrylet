@@ -74,6 +74,14 @@ describe('renderReport', () => {
     expect(report).toContain('| zed | 2.0.0 | MIT | https://example.com/zed |');
   });
 
+  it('lists the parts of the Python add-on apart', () => {
+    const report = renderReport(readPackages(listing), [
+      { name: 'pillow', licence: 'MIT-CMU' },
+    ]);
+    expect(report).toContain('## Mac Python add-on');
+    expect(report).toContain('| pillow | MIT-CMU |');
+  });
+
   it('says so when nothing is shipped', () => {
     expect(renderReport([])).toContain('No third-party packages are shipped yet.');
   });

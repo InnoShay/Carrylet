@@ -22,8 +22,17 @@ export const macRead = async () =>
 export const macIncoming = async () =>
   textOf(await handler()?.postMessage({ type: 'incoming' }));
 
-export async function macWrite(text: string, html?: string): Promise<boolean> {
-  const message = { type: 'writeClipboard', text, ...(html !== undefined && { html }) };
+export async function macWrite(
+  text: string,
+  html?: string,
+  aside = false,
+): Promise<boolean> {
+  const message = {
+    type: 'writeClipboard',
+    text,
+    ...(html !== undefined && { html }),
+    ...(aside && { aside }),
+  };
   return (await handler()?.postMessage(message)) === true;
 }
 

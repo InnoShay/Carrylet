@@ -25,6 +25,11 @@ struct ShelfView: View {
     return set
   }
 
+  /// Recent is chosen by the person, or is all there is to show.
+  private var showsRecent: Bool {
+    selection == recentID || (selection == nil && model.shelf.sets.isEmpty)
+  }
+
   var body: some View {
     NavigationSplitView {
       List(selection: $selection) {
@@ -57,7 +62,7 @@ struct ShelfView: View {
           }
         }
         if !model.message.isEmpty { Text(model.message).foregroundStyle(.secondary) }
-        detail(selection == recentID ? recent : chosen)
+        detail(showsRecent ? recent : chosen)
       }
       .padding()
     }
@@ -71,8 +76,13 @@ struct ShelfView: View {
     }
     .sheet(item: $preview) { shot in
       VStack {
-        if let image = NSImage(contentsOf: shot.file) {
+        if DroppedFile.isPicture(shot.file), let image = NSImage(contentsOf: shot.file) {
           Image(nsImage: image).resizable().scaledToFit()
+        } else {
+          // Other files are not opened here: some would load things from the web.
+          Image(nsImage: NSWorkspace.shared.icon(forFile: shot.path))
+          Text(shot.file.lastPathComponent)
+          Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([shot.file]) }
         }
         Button("Close") { preview = nil }.keyboardShortcut(.cancelAction)
         // Space closes it again, as in Finder.
@@ -131,8 +141,13 @@ struct ShelfView: View {
       Group {
         if shot.isMissing {
           Text("Missing: \(shot.file.lastPathComponent)").font(.caption)
-        } else if let image = NSImage(contentsOf: shot.file) {
+        } else if DroppedFile.isPicture(shot.file), let image = NSImage(contentsOf: shot.file) {
           Image(nsImage: image).resizable().scaledToFit()
+        } else {
+          VStack {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: shot.path)).resizable().scaledToFit()
+            Text(shot.file.lastPathComponent).font(.caption).lineLimit(1).truncationMode(.middle)
+          }
         }
       }
       .frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110)
@@ -141,7 +156,8 @@ struct ShelfView: View {
       .onTapGesture { pick(shot, in: set) }
       .draggable(shot.id.uuidString)
       .dropDestination(for: String.self) { dropped, _ in drop(dropped, before: shot, in: set) }
-      .accessibilityLabel("Picture \(index + 1), \(shot.file.lastPathComponent)")
+      .accessibilityLabel(
+        "\(DroppedFile.isPicture(shot.file) ? "Picture" : "File") \(index + 1), \(shot.file.lastPathComponent)")
       .accessibilityAddTraits(picked.contains(shot.id) ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction { pick(shot, in: set) }
       .accessibilityAction(named: "Preview") { preview = shot }
@@ -206,7 +222,9 @@ struct ShelfView: View {
           }
         )
         .fixedSize()
-        ForEach(ExportFormat.allCases.filter { $0 != .files }, id: \.self) { format in
+        ForEach(
+          ExportFormat.allCases.filter { $0 == .zip || ($0 != .files && set.allPictures) }, id: \.self
+        ) { format in
           Button(format.title) { make(set, format) }
         }
         Button("Copy captions") { model.copyText(ShelfRules.captions(set.shots)) }

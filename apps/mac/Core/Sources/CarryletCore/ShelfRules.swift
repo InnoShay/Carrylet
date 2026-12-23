@@ -12,7 +12,15 @@ public enum ShelfRules {
 
   public static func fileName(_ set: String, _ index: Int, _ ext: String) -> String {
     let name = slug(set)
-    return "\(name.isEmpty ? "screenshot" : name)-\(String(format: "%02d", index + 1)).\(ext)"
+    let numbered = "\(name.isEmpty ? "screenshot" : name)-\(String(format: "%02d", index + 1))"
+    return ext.isEmpty ? numbered : "\(numbered).\(ext)"
+  }
+
+  /// A joined picture says how it was joined, and is numbered only when there are several.
+  public static func joinedName(_ set: String, _ shape: String, _ index: Int, of count: Int) -> String {
+    let name = slug(set)
+    let base = "\(name.isEmpty ? "screenshots" : name)-\(shape)"
+    return count == 1 ? "\(base).png" : "\(base)-\(String(format: "%02d", index + 1)).png"
   }
 
   public static func captions(_ shots: [Shot]) -> String {

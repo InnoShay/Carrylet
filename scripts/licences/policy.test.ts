@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAllowed } from './policy.ts';
+import { isAllowed, isAllowedInAddon } from './policy.ts';
 
 describe('isAllowed', () => {
   it.each([
@@ -50,5 +50,19 @@ describe('isAllowed', () => {
   it('allows the named exception only for that package', () => {
     expect(isAllowed('heic-to', 'LGPL-3.0')).toBe(true);
     expect(isAllowed('other-package', 'LGPL-3.0')).toBe(false);
+  });
+});
+
+describe('isAllowedInAddon', () => {
+  it.each(['PSF-2.0', 'MIT-CMU', 'MIT', 'BSD-3-Clause AND CC0-1.0'])(
+    'accepts %s in the Python add-on only',
+    (licence) => {
+      expect(isAllowedInAddon(licence)).toBe(true);
+    },
+  );
+
+  it('keeps refusing those outside it, and copyleft inside it', () => {
+    expect(isAllowed('some-package', 'PSF-2.0')).toBe(false);
+    expect(isAllowedInAddon('GPL-3.0')).toBe(false);
   });
 });

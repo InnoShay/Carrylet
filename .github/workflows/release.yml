@@ -10,7 +10,30 @@ permissions:
   contents: read
 
 jobs:
+  # Each pack is built and tried on the kind of Mac it is for.
+  python:
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-26
+          - arch: x86_64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/python-pack/build.sh ${{ matrix.arch }} carrylet-python-${{ matrix.arch }}.zip
+      - run: scripts/python-pack/test.sh carrylet-python-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-${{ matrix.arch }}
+          path: carrylet-python-${{ matrix.arch }}.zip
+          if-no-files-found: error
+
   files:
+    needs: python
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,6 +46,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: brew install xcodegen
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: python-*
+          path: packs
+          merge-multiple: true
       - name: Load the signing certificate
         env:
           CERT: ${{ secrets.MAC_CERT_P12_BASE64 }}
@@ -47,7 +75,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           test -n "$SIGNING_IDENTITY" || { echo "Add the SIGNING_IDENTITY variable first."; exit 1; }
-          VERSION="${TAG#v}" ./scripts/release.sh
+          PYTHON_PACKS="$PWD/packs" VERSION="${TAG#v}" ./scripts/release.sh
       # Only this step sees the update key.
       - name: Sign the update feed
         env:

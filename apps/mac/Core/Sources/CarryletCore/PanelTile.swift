@@ -39,21 +39,23 @@ public enum PanelTile: Hashable, Sendable {
   }
 
   /// Only what can really take these files.
-  public static func tiles(for files: [PickedFile], order: [FileJob] = FileJob.allCases) -> [PanelTile] {
+  public static func tiles(
+    for files: [PickedFile], order: [FileJob] = FileJob.allCases, python: Bool = false
+  ) -> [PanelTile] {
     guard let first = files.first else { return [] }
     if files.contains(where: \.locked) {
       return FileAction.offers(.unlock, for: files).isEmpty ? [] : [.job(.unlock)]
     }
     if files.count == 1, first.kind == .zip { return [.unzip, .job(.lock)] }
     if files.count == 1, first.kind == .dmg { return [.job(.unlock), .job(.lock)] }
-    let jobs = order.filter { $0 != .unlock && !FileAction.offers($0, for: files).isEmpty }
+    let jobs = order.filter { $0 != .unlock && !FileAction.offers($0, for: files, python: python).isEmpty }
       .map(PanelTile.job)
     if files.allSatisfy({ DroppedFile.isPicture($0.url) }) { return [.shelf] + jobs }
     // The text tools take one file at a time.
     let tools = files.count == 1 ? DroppedFile.tools(for: first.url).map(PanelTile.tool) : []
     if first.kind == .json || first.url.pathExtension.lowercased() == "log" {
-      return Array(tools.prefix(1)) + jobs
+      return Array(tools.prefix(1)) + jobs + [.shelf]
     }
-    return jobs + tools.prefix(2)
+    return jobs + tools.prefix(2) + [.shelf]
   }
 }

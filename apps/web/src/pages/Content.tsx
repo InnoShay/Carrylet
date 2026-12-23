@@ -90,7 +90,11 @@ export function Changelog() {
         <li>
           File Tools: convert, shrink, join and lock files without uploading them. MP3
           files are made with the LAME encoder (LGPL) and HEIC photos opened with heic-to
-          (LGPL); both load only when used.
+          (LGPL); both load only when used.{' '}
+          <a href="https://github.com/InnoShay/Carrylet/blob/main/THIRD_PARTY_LICENCES.md">
+            Licences and sources
+          </a>
+          .
         </li>
         <li>Works without a connection once visited, and can be installed.</li>
         <li>

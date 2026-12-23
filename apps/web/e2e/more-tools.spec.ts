@@ -64,7 +64,7 @@ test('moves a table without changing values, and lets it be edited', async ({ pa
   // The headings are not repeated as a row of the table.
   await expect(out.locator('tbody tr')).toHaveCount(2);
   await out.getByRole('button', { name: 'Remove column total' }).click();
-  await expect(out).toContainText('2 rows, 1 columns');
+  await expect(out).toContainText('2 rows, 1 column');
   await out.getByRole('button', { name: 'Undo edit' }).click();
   await expect(out).toContainText('2 rows, 2 columns');
   expect(problems).toEqual([]);
@@ -170,8 +170,8 @@ test('collects shots, reorders them with their captions and sends them as one', 
     'first',
   );
   await page.getByRole('checkbox', { name: 'Number each picture' }).check();
-  expect(await saved(page, 'One tall image')).toBe('login-bug-01.png');
-  expect(await saved(page, 'Grid image')).toBe('login-bug-01.png');
+  expect(await saved(page, 'One tall image')).toBe('login-bug-tall.png');
+  expect(await saved(page, 'Grid image')).toBe('login-bug-grid.png');
   expect(await saved(page, 'PDF')).toBe('login-bug.pdf');
   expect(await saved(page, 'Zip')).toBe('login-bug.zip');
   expect(problems).toEqual([]);

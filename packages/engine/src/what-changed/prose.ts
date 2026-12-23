@@ -12,6 +12,8 @@ const FACT =
 
 const factsIn = (sentence: string): string[] => sentence.match(FACT) ?? [];
 
+const NO = /\b(?:not|no|never|none|nothing|nobody|without|cannot)\b|n['’]t\b/i;
+
 const words = (sentence: string) =>
   new Set(sentence.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []);
 
@@ -26,12 +28,14 @@ function alike(a: string, b: string): number {
 export interface Prose {
   removed: string[];
   facts: { from: string; to: string }[];
+  /** Sentences that said no and no longer do. */
+  flipped: { from: string; to: string }[];
   /** The two were too far apart to line up. */
   gaveUp: boolean;
 }
 
 export function compareProse(before: string, after: string): Prose {
-  const result: Prose = { removed: [], facts: [], gaveUp: false };
+  const result: Prose = { removed: [], facts: [], flipped: [], gaveUp: false };
   const found = diffArrays(sentences(before), sentences(after), { maxEditLength: 2000 });
   result.gaveUp = found === undefined;
   const parts = found ?? [];
@@ -45,6 +49,8 @@ export function compareProse(before: string, after: string): Prose {
         continue;
       }
       free.delete(match);
+      if (NO.test(sentence) && !NO.test(match))
+        result.flipped.push({ from: sentence, to: match });
       const kept = factsIn(match);
       const lost = factsIn(sentence).filter((fact) => !kept.includes(fact));
       if (lost.length > 0) {

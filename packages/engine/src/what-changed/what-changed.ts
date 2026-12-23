@@ -165,10 +165,16 @@ function codeReport(
 }
 
 function proseReport(before: string, after: string): Report {
-  const { removed, facts, gaveUp } = compareProse(before, after);
+  const { removed, facts, flipped, gaveUp } = compareProse(before, after);
   return {
     warnings: [
       ...(gaveUp ? ['Too different to compare sentence by sentence. Read both.'] : []),
+      ...flipped
+        .slice(0, MOST)
+        .map(
+          ({ from, to }) =>
+            `A "no" or "not" may be lost: ${shorten(from)} Now: ${shorten(to)}`,
+        ),
       ...removed
         .slice(0, MOST)
         .map((sentence) => `Sentence removed: ${shorten(sentence)}`),
@@ -176,8 +182,14 @@ function proseReport(before: string, after: string): Report {
         .slice(0, MOST)
         .map(({ from, to }) => `Changed: ${from} → ${to || 'nothing'}`),
     ],
-    lost: removed.map((sentence) => `"${shorten(sentence)}"`),
-    stats: { sentencesRemoved: removed.length, valuesChanged: facts.length },
+    lost: [...flipped.map(({ from }) => from), ...removed].map(
+      (sentence) => `"${shorten(sentence)}"`,
+    ),
+    stats: {
+      sentencesRemoved: removed.length,
+      valuesChanged: facts.length,
+      meaningsFlipped: flipped.length,
+    },
   };
 }
 

@@ -1,0 +1,45 @@
+name: Add-ons
+
+# Builds the Mac app's Python add-on and installer window and tries them. It publishes nothing.
+on:
+  push:
+    paths: ['scripts/python-pack/**', 'scripts/dmg/**', '.github/workflows/addons.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-26
+          - arch: x86_64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/python-pack/build.sh ${{ matrix.arch }} pack.zip
+      - run: scripts/python-pack/test.sh pack.zip
+
+  installer:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make a disk image around a stand-in app and look inside
+        run: |
+          mkdir -p stand/Carrylet.app/Contents
+          scripts/dmg/make.sh stand/Carrylet.app stand.dmg
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$PWD/mounted" stand.dmg
+          test -d mounted/Carrylet.app
+          test -L mounted/Applications
+          test -s mounted/.DS_Store
+          ls mounted/.background* >/dev/null
+          hdiutil detach -quiet mounted

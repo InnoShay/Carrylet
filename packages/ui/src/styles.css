@@ -486,6 +486,20 @@ h3 {
 .pane-f .grow {
   flex: 1;
 }
+/* The main action stays above the dock, however long the pane is. */
+@media (min-width: 720px) and (min-height: 561px) {
+  /* Keyboard focus scrolls clear of the footer and the dock. */
+  html:has(.pane .primary-slot) {
+    scroll-padding-bottom: 160px;
+  }
+  .pane > .pane-f:has(.primary-slot) {
+    position: sticky;
+    bottom: 92px;
+    z-index: 5;
+    border-radius: var(--r-3);
+    background: var(--surface);
+  }
+}
 .pane textarea.in {
   width: 100%;
   height: 100%;
@@ -1129,6 +1143,7 @@ kbd {
   flex: none;
 }
 .field input[type="range"] {
+  accent-color: var(--lapis);
   padding: 0;
   border: 0;
   background: none;
@@ -1159,12 +1174,14 @@ kbd {
   font-size: 1.15rem;
 }
 .page ul,
+.page ol,
 .howto ol {
   padding-left: 1.3em;
 }
 .page ul {
   list-style: disc;
 }
+.page ol,
 .howto ol {
   list-style: decimal;
 }
@@ -1280,6 +1297,63 @@ kbd {
   justify-content: space-between;
 }
 
+.files {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  grid-template-areas: "in todo" "out todo";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+}
+.files-in {
+  grid-area: in;
+}
+.files-todo {
+  grid-area: todo;
+}
+.files-out {
+  grid-area: out;
+}
+@media (max-width: 800px) {
+  .files {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "in" "todo" "out";
+    grid-template-rows: none;
+  }
+}
+.files-drop {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0 8px 8px;
+  padding: 56px 16px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: 27px;
+  color: var(--ink-2);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.files-drop:hover,
+.files-in.over .files-drop {
+  border-color: var(--lapis);
+  background: var(--lapis-soft);
+}
+.files-drop svg {
+  width: 30px;
+  height: 30px;
+  color: var(--lapis);
+}
+.files-in.over {
+  box-shadow: 0 0 0 3px var(--lapis-soft);
+}
+.outcome .pane-h ~ * {
+  margin-inline: 14px;
+}
+.outcome > :last-child {
+  margin-bottom: 8px;
+}
+
 .file-list {
   display: grid;
   gap: 4px;
@@ -1291,6 +1365,7 @@ kbd {
   padding: 0;
 }
 .file-list li {
+  min-height: 46px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1305,30 +1380,75 @@ kbd {
   font-size: 13px;
   color: var(--mist);
 }
-.choices {
+.picks {
   display: grid;
   gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.choices legend,
+.picks legend,
 .field {
   font-size: 13px;
   color: var(--mist);
 }
-.choices.inline {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 12px;
+.picks input {
+  accent-color: var(--lapis);
 }
-.choices label {
+/* The jobs look like one switch; each is still a radio button underneath. */
+.picks.jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.picks.jobs label {
+  position: relative;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.picks.jobs input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.picks.jobs label:has(input:checked) {
+  background: var(--lapis);
+  color: var(--surface);
+}
+.picks.jobs label:has(input:focus-visible) {
+  outline: 2px solid var(--lapis);
+  outline-offset: 2px;
+}
+/* High contrast modes drop the fill, so the choice is drawn with system colours. */
+@media (forced-colors: active) {
+  .picks.jobs label:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+.picks:not(.jobs) label {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
 }
-.choices small {
+.picks:not(.jobs) label:has(input:checked) {
+  background: var(--lapis-soft);
+  box-shadow: inset 0 0 0 1.5px var(--lapis);
+}
+.picks small {
   display: block;
   color: var(--mist);
 }
@@ -1346,11 +1466,7 @@ kbd {
   font: inherit;
 }
 .outcome {
-  display: grid;
   gap: 10px;
-}
-.outcome:empty {
-  display: none;
 }
 .shelf-export progress {
   width: 100%;
