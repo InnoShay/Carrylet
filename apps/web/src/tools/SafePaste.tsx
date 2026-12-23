@@ -282,36 +282,7 @@ export function SafePaste({ active, carried, onNotice, onSend }: ToolProps) {
                   </div>
                 )}
               </div>
-              {out && (
-                <>
-                  <div className="notes">
-                    {out.result.warnings.map((warning) => (
-                      <p key={warning} className="note">
-                        {warning}
-                      </p>
-                    ))}
-                    {out.findings.some(
-                      (item) => item.category === 'key' && !item.likelyHarmless,
-                    ) && <p className="note">{words.exposed}</p>}
-                  </div>
-                  <Findings
-                    text={source.text}
-                    findings={out.findings}
-                    isMasked={(finding) => {
-                      if (!state.current) {
-                        // The person's own tick shows at once, before the text is redone.
-                        if (exclude.includes(finding.value)) return false;
-                        if (include.includes(finding.value)) return true;
-                      }
-                      return masked.has(finding.value);
-                    }}
-                    onTick={tick}
-                    onTrust={(finding) => trustValue(finding.value)}
-                  />
-                  <p className="pane-f">{words.clickWords}</p>
-                </>
-              )}
-              <div className="pane-f">
+              <div className="pane-f acts">
                 <span className="primary-slot">
                   <button
                     type="button"
@@ -352,6 +323,35 @@ export function SafePaste({ active, carried, onNotice, onSend }: ToolProps) {
                   </>
                 )}
               </div>
+              {out && (
+                <>
+                  <div className="notes">
+                    {out.result.warnings.map((warning) => (
+                      <p key={warning} className="note">
+                        {warning}
+                      </p>
+                    ))}
+                    {out.findings.some(
+                      (item) => item.category === 'key' && !item.likelyHarmless,
+                    ) && <p className="note">{words.exposed}</p>}
+                  </div>
+                  <Findings
+                    text={source.text}
+                    findings={out.findings}
+                    isMasked={(finding) => {
+                      if (!state.current) {
+                        // The person's own tick shows at once, before the text is redone.
+                        if (exclude.includes(finding.value)) return false;
+                        if (include.includes(finding.value)) return true;
+                      }
+                      return masked.has(finding.value);
+                    }}
+                    onTick={tick}
+                    onTrust={(finding) => trustValue(finding.value)}
+                  />
+                  <p className="pane-f">{words.clickWords}</p>
+                </>
+              )}
             </section>
           </div>
         </>

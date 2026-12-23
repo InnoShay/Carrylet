@@ -39,6 +39,7 @@ export function ResultPane({
   children,
   below,
   actions,
+  actionsFirst = false,
 }: {
   title: string;
   job: Parameters<typeof Status>[0]['job'] & Pick<JobState<unknown>, 'current'>;
@@ -51,6 +52,8 @@ export function ResultPane({
   children?: ReactNode;
   below?: ReactNode;
   actions?: ReactNode;
+  /** For a result longer than the screen: the actions sit above it, not over it. */
+  actionsFirst?: boolean;
 }) {
   return (
     <section className="pane glass" aria-label={title}>
@@ -58,6 +61,7 @@ export function ResultPane({
         <h2>{title}</h2>
         <span aria-live="polite">{job.current && tag}</span>
       </div>
+      {actionsFirst && <div className="pane-f acts top">{actions}</div>}
       {/* A result can be taller than its box, so the keyboard must be able to scroll it. */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: see above */}
       <div className="pane-b" ref={bodyRef} tabIndex={0}>
@@ -73,8 +77,8 @@ export function ResultPane({
         />
         {!job.slow && children}
       </div>
+      {!actionsFirst && <div className="pane-f acts">{actions}</div>}
       {below}
-      <div className="pane-f">{actions}</div>
     </section>
   );
 }

@@ -29,6 +29,7 @@ export const strings = {
   showingFirst: (shown: number, all: number) => `Showing the first ${shown} of ${all}.`,
   pasteBlocked: 'The browser did not allow reading. Press Ctrl or Cmd and V in the box.',
   tryExample: 'Try an example',
+  openTools: 'Open the tools',
   tooLarge: 'That file is over 20 MB. Choose a smaller one.',
   wrongFile: 'Drop a .txt, .md, .log, .json or .csv file.',
 
@@ -448,7 +449,6 @@ export const fileStrings = {
   again: 'Password again',
   emptyPassword: 'Leave it empty if the file opens without one.',
   strength: (word: string) => `This password is ${word}.`,
-  go: 'Start',
   working: 'Working',
   cancel: 'Cancel',
   cancelled: 'Stopped. Nothing was changed.',

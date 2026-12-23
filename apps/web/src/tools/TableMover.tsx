@@ -164,6 +164,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
           samples={[{ name: words.example, text: () => tableExample }]}
         />
         <ResultPane
+          actionsFirst
           title={words.result}
           job={state}
           icon="table"

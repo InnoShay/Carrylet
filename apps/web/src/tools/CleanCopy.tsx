@@ -235,7 +235,7 @@ export function CleanCopy({ active, carried, onNotice, onSend }: ToolProps) {
               ))}
             </ul>
           )}
-          <div className="pane-f">
+          <div className="pane-f acts">
             <span className="primary-slot">
               <button
                 type="button"

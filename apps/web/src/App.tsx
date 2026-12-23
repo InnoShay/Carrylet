@@ -13,14 +13,24 @@ const Settings = lazy(async () => ({
 
 const BODIES: Record<InfoName, () => React.ReactNode> = {
   settings: () => (
-    <Suspense fallback={null}>
-      <Settings />
-    </Suspense>
+    <section className="sheet glass">
+      <Suspense fallback={null}>
+        <Settings />
+      </Suspense>
+    </section>
   ),
-  privacy: () => <Privacy />,
+  privacy: () => (
+    <section className="sheet glass">
+      <Privacy />
+    </section>
+  ),
   download: () => <Download />,
   extension: () => <Extension />,
-  changelog: () => <Changelog />,
+  changelog: () => (
+    <section className="sheet glass">
+      <Changelog />
+    </section>
+  ),
 };
 
 export function App() {
