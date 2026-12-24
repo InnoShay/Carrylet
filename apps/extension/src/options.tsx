@@ -1,4 +1,4 @@
-import { Toggle } from '@carrylet/ui';
+import { Logo, Toggle } from '@carrylet/ui';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { mount } from './page.ts';
@@ -39,7 +39,11 @@ function Options() {
 
   return (
     <main>
-      <h1>Carrylet settings</h1>
+      <p className="brand">
+        <Logo />
+        Carrylet
+      </p>
+      <h1>Settings</h1>
       <Toggle
         label="Also stop personal details, such as emails and phone numbers"
         checked={settings.personal}

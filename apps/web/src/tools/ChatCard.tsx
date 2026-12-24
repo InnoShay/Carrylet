@@ -344,7 +344,7 @@ export function ChatCard({ active, carried, onNotice, onSend }: ToolProps) {
                 </label>
                 <label className="field ask">
                   {words.alt}
-                  <textarea rows={2} readOnly value={alt} />
+                  <textarea rows={4} readOnly value={alt} />
                 </label>
                 <p className="pane-f">{words.proof}</p>
               </>

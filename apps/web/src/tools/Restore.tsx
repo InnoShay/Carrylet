@@ -137,7 +137,7 @@ export function Restore({
                 ))}
             </div>
           )}
-          <div className="pane-f">
+          <div className="pane-f acts">
             <span className="primary-slot">
               <button
                 type="button"

@@ -33,8 +33,16 @@ const INFO = {
   download: <Download />,
   extension: <Extension />,
   settings: undefined,
-  privacy: <Privacy />,
-  changelog: <Changelog />,
+  privacy: (
+    <section className="sheet glass">
+      <Privacy />
+    </section>
+  ),
+  changelog: (
+    <section className="sheet glass">
+      <Changelog />
+    </section>
+  ),
 };
 
 export const pages: Page[] = [

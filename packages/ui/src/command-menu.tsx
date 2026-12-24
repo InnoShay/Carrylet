@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Icon, type IconName } from './icons.tsx';
 
 export interface Command {
   id: string;
   name: string;
+  icon?: IconName;
   run: () => void;
 }
 
@@ -37,6 +39,16 @@ export function CommandMenu({
       element.close();
     }
   }, [open]);
+
+  // Arrow keys can move past the edge of the list, so the choice is kept in view.
+  const chosen = found[index]?.id;
+  useEffect(() => {
+    if (open && chosen) {
+      dialog.current
+        ?.querySelector(`#command-${chosen}`)
+        ?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [open, chosen]);
 
   const choose = (command: Command | undefined) => {
     if (!command) return;
@@ -91,6 +103,7 @@ export function CommandMenu({
             onPointerMove={() => setIndex(i)}
             onClick={() => choose(command)}
           >
+            {command.icon && <Icon name={command.icon} />}
             {command.name}
           </div>
         ))}

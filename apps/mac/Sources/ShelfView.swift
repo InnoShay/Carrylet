@@ -172,6 +172,7 @@ struct ShelfView: View {
         let shots = picked.contains(shot.id) ? set.shots.filter { picked.contains($0.id) } : [shot]
         return shots.filter { !$0.isMissing }.map(\.file)
       }
+      .fixedSize()
     }
     .padding(6)
     .background(

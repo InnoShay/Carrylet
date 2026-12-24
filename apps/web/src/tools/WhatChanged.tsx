@@ -205,6 +205,7 @@ export function WhatChanged({ active, carried, onNotice }: ToolProps) {
         error={error}
         hasResult={out !== undefined}
         bodyRef={body}
+        actionsFirst
         tag={
           ready && (
             <span className="tag">

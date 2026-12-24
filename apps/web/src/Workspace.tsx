@@ -215,7 +215,12 @@ export function Workspace() {
   );
 
   const commands = [
-    ...ITEMS.map((item) => ({ id: item.id, name: item.name, run: () => go(item.id) })),
+    ...ITEMS.map((item) => ({
+      id: item.id,
+      name: item.name,
+      icon: item.icon,
+      run: () => go(item.id),
+    })),
     { id: 'theme', name: strings.theme, run: switchTheme },
     {
       id: 'cursor',

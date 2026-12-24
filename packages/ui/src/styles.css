@@ -486,13 +486,21 @@ h3 {
 .pane-f .grow {
   flex: 1;
 }
+/* A table is typed once and read for longer, so its box leaves room for the result. */
+.table-stack > .pane:first-child .pane-b {
+  height: clamp(150px, 22vh, 260px);
+}
+.pane-f.top {
+  padding: 0 6px 8px;
+  min-height: 0;
+}
 /* The main action stays above the dock, however long the pane is. */
 @media (min-width: 720px) and (min-height: 561px) {
   /* Keyboard focus scrolls clear of the footer and the dock. */
   html:has(.pane .primary-slot) {
     scroll-padding-bottom: 160px;
   }
-  .pane > .pane-f:has(.primary-slot) {
+  .pane > .pane-f:not(.top):has(.primary-slot) {
     position: sticky;
     bottom: 92px;
     z-index: 5;
@@ -802,9 +810,8 @@ mark {
   font-size: 17px;
   border-bottom: 1px solid var(--line);
 }
-.cmdk ul {
-  list-style: none;
-  max-height: 340px;
+.cmdk [role="listbox"] {
+  max-height: min(420px, 56vh);
   overflow: auto;
   padding: 8px;
 }
@@ -815,7 +822,13 @@ mark {
   padding: 10px 12px;
   border-radius: 12px;
   font-weight: 500;
+  scroll-margin: 8px;
   cursor: pointer;
+}
+.cmdk [role="option"] svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
 }
 .cmdk [role="option"][aria-selected="true"] {
   background: var(--lapis);
@@ -913,13 +926,13 @@ mark {
     grid-template-columns: minmax(0, 1fr);
   }
   .panes[data-show="result"] > :first-child,
-  .panes[data-show="input"] > :last-child > :not(.pane-f:last-child),
-  .panes[data-show="input"] > :last-child > .pane-f:last-child > :not(.primary-slot) {
+  .panes[data-show="input"] > :last-child > :not(.acts),
+  .panes[data-show="input"] > :last-child > .acts > :not(.primary-slot) {
     display: none;
   }
   /* Only the Copy button of the result stays while the input is shown. */
   .panes[data-show="input"] > :last-child,
-  .panes[data-show="input"] > :last-child > .pane-f:last-child {
+  .panes[data-show="input"] > :last-child > .acts {
     display: contents;
   }
   .toasts {
@@ -1147,6 +1160,7 @@ kbd {
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
 }
 .pane-b .notes {
   padding-top: 10px;
@@ -1162,6 +1176,11 @@ kbd {
 /* One above the other, so the box need not be tall. */
 .stack > .pane:first-child .pane-b {
   height: 220px;
+}
+
+/* On a tool page the links start below the first screen, not half behind the dock. */
+.app .work > .tool:not([hidden]) {
+  min-height: calc(100vh - 82px);
 }
 
 /* Pages of words, and the links at the foot of every page. */
@@ -1221,6 +1240,150 @@ kbd {
   gap: 8px;
 }
 
+/* A page of words sits in one quiet card, under the same top bar as the tools. */
+.page > .sheet {
+  border-radius: var(--r-4);
+  padding: clamp(18px, 3vw, 32px);
+}
+.sheet > * + * {
+  margin-top: 10px;
+}
+.sheet > h2:first-child {
+  margin-top: 0;
+}
+.app-top .app-actions {
+  align-items: center;
+  gap: 4px;
+}
+
+/* Drawings of the Mac panel and the extension's notice. */
+.demo {
+  font-size: 12.5px;
+  border-radius: var(--r-4);
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--lapis-soft), var(--bg-2));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.mac-demo {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 250px;
+}
+.mac-panel {
+  width: min(92%, 420px);
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 0 0 26px 26px;
+  background: #000;
+  color: #eef0fb;
+  transform-origin: top;
+  animation: mac-open 0.9s var(--spring) 0.3s both;
+}
+.mp-clip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #171925;
+}
+.mp-clip svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.mp-clip b {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #8c9bff;
+  color: #0a0c20;
+  font-weight: 600;
+}
+.mp-shots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mp-shots i {
+  height: 46px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2b3055, #171925 70%);
+}
+.mp-shots i:first-child {
+  box-shadow: inset 0 0 0 2px #e6c27a;
+}
+.mp-tools {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+}
+.mp-tools i {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #171925;
+}
+.mp-tools svg {
+  width: 56%;
+  height: 56%;
+}
+/* It opens once from the notch and stays, so nothing keeps moving. */
+@keyframes mac-open {
+  from {
+    transform: scale(0.45, 0.14);
+  }
+}
+.paste-demo {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  justify-items: end;
+}
+.pd-ask {
+  display: grid;
+  gap: 8px;
+  max-width: 300px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: pd-in 0.6s var(--spring) both;
+}
+.pd-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pd-buttons i {
+  font-style: normal;
+  padding: 5px 10px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.pd-buttons i:first-child {
+  background: var(--lapis);
+  color: var(--on-lapis);
+  box-shadow: none;
+}
+.pd-box {
+  justify-self: stretch;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  font: 12px / 1.6 var(--f-mono);
+  overflow-wrap: anywhere;
+}
+@keyframes pd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
 /* What would have been copied, when the browser will not copy it. */
 .by-hand {
   margin: 8px 12px;
@@ -1258,6 +1421,10 @@ kbd {
   font-size: 13px;
   color: var(--mist);
 }
+.shelf-list input {
+  width: 100%;
+  min-width: 0;
+}
 .shelf-sets :is(select, input),
 .shelf-list input {
   min-height: 36px;
@@ -1284,6 +1451,11 @@ kbd {
 .shelf-list li {
   display: grid;
   gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 .shelf-list img {
   width: 100%;
@@ -1294,7 +1466,7 @@ kbd {
 }
 .shelf-actions {
   display: flex;
-  justify-content: space-between;
+  justify-content: space-around;
 }
 
 .files {
@@ -1403,7 +1575,7 @@ kbd {
 }
 .picks.jobs label {
   position: relative;
-  padding: 7px 14px;
+  padding: 7px 11px;
   border-radius: 99px;
   background: var(--line);
   color: var(--ink);

@@ -438,7 +438,7 @@ export function FileTools({ active, onNotice }: ToolProps) {
                     disabled={waiting !== undefined}
                     onClick={start}
                   >
-                    {words.go}
+                    {words.jobs[current]}
                   </button>
                 )}
               </>

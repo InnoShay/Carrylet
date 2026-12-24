@@ -156,7 +156,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
         text={text}
         onPick={(tool) => onSend(tool, text)}
       />
-      <div className="stack">
+      <div className="stack table-stack">
         <InputPane
           {...input.pane}
           title={strings.input}
@@ -164,6 +164,7 @@ export function TableMover({ active, carried, onNotice, onSend }: ToolProps) {
           samples={[{ name: words.example, text: () => tableExample }]}
         />
         <ResultPane
+          actionsFirst
           title={words.result}
           job={state}
           icon="table"

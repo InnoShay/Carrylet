@@ -20,14 +20,22 @@ struct DragOut: NSViewRepresentable {
   final class Handle: NSView, NSDraggingSource {
     var files: () -> [URL] = { [] }
     let title = NSTextField(labelWithString: "")
+    /// Says that this is picked up and not pressed or typed in.
+    private let grip = NSImageView(
+      image: NSImage(systemSymbolName: "hand.draw", accessibilityDescription: nil) ?? NSImage())
 
     override init(frame: NSRect) {
       super.init(frame: frame)
       wantsLayer = true
       title.translatesAutoresizingMaskIntoConstraints = false
+      grip.translatesAutoresizingMaskIntoConstraints = false
+      grip.contentTintColor = .controlAccentColor
+      addSubview(grip)
       addSubview(title)
       NSLayoutConstraint.activate([
-        title.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+        grip.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+        grip.centerYAnchor.constraint(equalTo: centerYAnchor),
+        title.leadingAnchor.constraint(equalTo: grip.trailingAnchor, constant: 6),
         title.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
         title.centerYAnchor.constraint(equalTo: centerYAnchor),
         heightAnchor.constraint(equalToConstant: 28),
@@ -42,6 +50,7 @@ struct DragOut: NSViewRepresentable {
     override func updateLayer() {
       layer?.cornerRadius = 8
       layer?.borderWidth = 1
+      layer?.backgroundColor = NSColor.quaternarySystemFill.cgColor
       layer?.borderColor = NSColor.separatorColor.cgColor
     }
 

@@ -96,7 +96,10 @@ async function result(page: Page, name: string): Promise<Buffer> {
   return readFileSync(await (await saving).path());
 }
 
-const start = (page: Page) => todo(page).getByRole('button', { name: 'Start' }).click();
+const start = (page: Page) =>
+  todo(page)
+    .getByRole('button', { name: /^(Convert|Compress|Merge|Lock|Unlock)$/ })
+    .click();
 
 test('turns a picture into JPG, WebP and PDF', async ({ page, browserName }) => {
   const seen = await open(page, icon());
@@ -173,7 +176,9 @@ test('locks a zip and opens it again to the same bytes', async ({ page }) => {
   const words = 'The same bytes, before and after. '.repeat(50);
   const seen = await open(page, file('secret.txt', words));
   await choose(page, 'Lock');
-  const begin = todo(page).getByRole('button', { name: 'Start' });
+  const begin = todo(page).getByRole('button', {
+    name: /^(Convert|Compress|Merge|Lock|Unlock)$/,
+  });
   await expect(begin).toBeDisabled();
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Password again').fill(PASSWORD);
