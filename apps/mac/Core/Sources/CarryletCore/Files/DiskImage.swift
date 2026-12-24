@@ -35,8 +35,8 @@ public enum DiskImage {
     await eject(destination, keeping: [])
   }
 
-  /// The disks an image is attached as.
-  static func devices(of image: URL) -> Set<String> {
+  /// What `hdiutil` says is attached from an image: each disk and volume it made.
+  private static func entities(of image: URL) -> [[[String: Any]]] {
     let process = Process()
     process.executableURL = URL(filePath: tool)
     process.arguments = ["info", "-plist"]
@@ -51,12 +51,27 @@ public enum DiskImage {
     func place(_ path: String) -> String { URL(filePath: path).resolvingSymlinksInPath().path }
     let wanted = place(image.path)
     let found = images.filter { ($0["image-path"] as? String).map(place) == wanted }
+    return found.compactMap { $0["system-entities"] as? [[String: Any]] }
+  }
+
+  /// The disks an image is attached as.
+  static func devices(of image: URL) -> Set<String> {
     // The whole disk has the shortest name, and ejecting it takes its parts along.
-    return Set(
-      found.compactMap { entry in
-        (entry["system-entities"] as? [[String: Any]])?.compactMap { $0["dev-entry"] as? String }
-          .min { $0.count < $1.count }
+    Set(
+      entities(of: image).compactMap { entry in
+        entry.compactMap { $0["dev-entry"] as? String }.min { $0.count < $1.count }
       })
+  }
+
+  /// Where the volumes of an image are mounted now.
+  private static func mounts(of image: URL) -> [URL] {
+    entities(of: image).joined().compactMap { $0["mount-point"] as? String }.map { URL(filePath: $0) }
+  }
+
+  /// The person's own files and folders on a mounted volume.
+  private static func contents(of volume: URL) throws -> [URL] {
+    try FileManager.default.contentsOfDirectory(at: volume, includingPropertiesForKeys: nil)
+      .filter { !volumeOwn.contains($0.lastPathComponent) }
   }
 
   /// Ejects what this app attached and nothing the person had open before.
@@ -87,8 +102,16 @@ public enum DiskImage {
     }
     var failure: (any Error)?
     do {
-      let inside = try FileManager.default.contentsOfDirectory(at: mount, includingPropertiesForKeys: nil)
-      for item in inside where !volumeOwn.contains(item.lastPathComponent) {
+      var inside = try contents(of: mount)
+      // An image that is already attached can report success and stay mounted where it was.
+      if inside.isEmpty {
+        let elsewhere = await Task.detached { mounts(of: image) }.value
+        inside = try elsewhere.lazy.map(contents(of:)).first { !$0.isEmpty } ?? []
+      }
+      guard !inside.isEmpty else {
+        throw FileFailure("Nothing could be read from that disk image. Eject it if it is open, then try again.")
+      }
+      for item in inside {
         try Task.checkCancellation()
         try FileManager.default.copyItem(at: item, to: folder.appending(path: item.lastPathComponent))
       }
